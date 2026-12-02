@@ -1,0 +1,23 @@
+# Veri ve büyük çıktılar repoya girmez
+data/*
+!data/README.md
+checkpoints/
+runs/
+*.pt
+*.pth
+*.zip
+*.parquet
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Notebook / editör
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store

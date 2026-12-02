@@ -1,0 +1,89 @@
+"""Öğretmen / öğrenci / damıtılmış öğrenci eğitimi. Test kümesine dokunmaz.
+
+Örnekler:
+  python scripts/train.py --model teacher --seed 42
+  python scripts/train.py --model student --seed 42                              # damıtmasız (α = 0)
+  python scripts/train.py --model student --distill runs/teacher_s42/best.pt --T 4 --alpha 0.5 --seed 42
+  python scripts/train.py --model teacher --split-file data/processed/split_random.parquet   # E3
+  python scripts/train.py --model teacher --max-len 128                                       # E4
+
+Çıktı: runs/<ad>/ altında best.pt, vocab.json, result.json (config + val metrikleri + süre)
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import pandas as pd
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from phishlens.distill import make_distill_loss  # noqa: E402
+from phishlens.metrics import classification_report_dict  # noqa: E402
+from phishlens.models import build_model  # noqa: E402
+from phishlens.train import URLDataset, make_loader, predict_proba, train_model  # noqa: E402
+from phishlens.utils import count_parameters, get_device, load_config, set_seed  # noqa: E402
+from phishlens.vocab import CharVocab  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--model", choices=["teacher", "student"], required=True)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--split-file", default=None)
+    ap.add_argument("--max-len", type=int, default=None)
+    ap.add_argument("--distill", default=None, help="öğretmen checkpoint klasörü/best.pt")
+    ap.add_argument("--T", type=float, default=None)
+    ap.add_argument("--alpha", type=float, default=None)
+    ap.add_argument("--name", default=None)
+    a = ap.parse_args()
+
+    cfg = load_config(a.config)
+    if a.max_len: cfg["data"]["max_len"] = a.max_len
+    if a.split_file: cfg["data"]["split_file"] = a.split_file
+    if a.T is not None: cfg["distill"]["temperature"] = a.T
+    if a.alpha is not None: cfg["distill"]["alpha"] = a.alpha
+    set_seed(a.seed)
+    dev = get_device()
+
+    split_tag = Path(cfg["data"]["split_file"]).stem.replace("split_", "")
+    kind = "distilled" if a.distill else a.model
+    name = a.name or f"{kind}_{split_tag}_L{cfg['data']['max_len']}_s{a.seed}"
+    if a.distill: name += f"_T{cfg['distill']['temperature']:g}_a{cfg['distill']['alpha']:g}"
+    run = Path("runs") / name; run.mkdir(parents=True, exist_ok=True)
+
+    df = pd.read_parquet(cfg["data"]["split_file"])
+    tr, va = df[df.split == "train"], df[df.split == "val"]
+    vocab = CharVocab(cfg["data"]["max_len"]).fit(tr.url)      # yalnızca eğitimden!
+    vocab.save(run / "vocab.json")
+    bs, nw = cfg["train"]["batch_size"], cfg["train"]["num_workers"]
+    tl = make_loader(URLDataset(vocab.encode_batch(tr.url), tr.label.tolist()), bs, True, a.seed, nw)
+    vl = make_loader(URLDataset(vocab.encode_batch(va.url), va.label.tolist()), bs * 2, False, a.seed, nw)
+
+    model = build_model(a.model, vocab.size, cfg).to(dev)
+    teacher, loss_fn = None, None
+    if a.distill:
+        tdir = Path(a.distill).parent
+        tvocab = CharVocab.load(tdir / "vocab.json")
+        assert tvocab.char2id == vocab.char2id, "Öğretmen ve öğrenci aynı bölme/sözlüğü kullanmalı"
+        teacher = build_model("teacher", vocab.size, cfg).to(dev)
+        teacher.load_state_dict(torch.load(a.distill, map_location=dev))
+        teacher.eval()
+        for p in teacher.parameters():
+            p.requires_grad_(False)
+        loss_fn = make_distill_loss(cfg["distill"]["temperature"], cfg["distill"]["alpha"])
+
+    t0 = time.time()
+    hist = train_model(model, tl, vl, cfg, dev, run / "best.pt", loss_fn=loss_fn, teacher=teacher)
+    y, p = predict_proba(model, vl, dev)
+    result = {"name": name, "model": kind, "seed": a.seed, "params": count_parameters(model),
+              "vocab_size": vocab.size, "train_minutes": round((time.time() - t0) / 60, 2),
+              "val": classification_report_dict(y, p), "history": hist, "config": cfg}
+    (run / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str))
+    print(f"{name}: val macro_f1={result['val']['macro_f1']:.4f}  params={result['params']}")
+
+
+if __name__ == "__main__":
+    main()
