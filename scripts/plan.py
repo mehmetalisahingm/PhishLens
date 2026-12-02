@@ -57,19 +57,32 @@ def gh(*args, dry=False, inp=None):
     return r.stdout
 
 
+def api(path, method="GET", payload=None, dry=False):
+    """Yalnızca REST (GraphQL'e gerek yok)."""
+    if dry and method != "GET":
+        print(method, path, (payload or {}).get("title", ""))
+        return {}
+    args = ["api", "-X", method, path] + (["--input", "-"] if payload is not None else [])
+    out = gh(*args, inp=json.dumps(payload) if payload is not None else None)
+    return json.loads(out) if out.strip() else {}
+
+
 def create_issues(data, repo, dry):
+    have_labels = {l["name"] for l in api(f"repos/{repo}/labels?per_page=100")}
     for name, color in LABELS.items():
-        gh("label", "create", name, "--color", color, "--force", "-R", repo, dry=dry)
+        if name not in have_labels:
+            api(f"repos/{repo}/labels", "POST", {"name": name, "color": color}, dry)
+    existing = {m["title"]: m["number"] for m in api(f"repos/{repo}/milestones?state=all&per_page=100")}
     ms_num = {}
-    existing = {} if dry else {m["title"]: m["number"] for m in json.loads(gh("api", f"repos/{repo}/milestones?state=all") or "[]")}
     for w, ms in enumerate(data["milestones"], start=1):
-        if ms["title"] in existing:
-            ms_num[w] = ms["title"]
-            continue
-        gh("api", f"repos/{repo}/milestones", "-f", f"title={ms['title']}", "-f", f"due_on={ms['due']}T20:59:00Z", dry=dry)
-        ms_num[w] = ms["title"]
-    have = set() if dry else {i["title"].split(" ")[0].strip("[]") for i in
-                             json.loads(gh("issue", "list", "-R", repo, "--state", "all", "--limit", "200", "--json", "title"))}
+        if ms["title"] not in existing:
+            existing[ms["title"]] = api(f"repos/{repo}/milestones", "POST",
+                                        {"title": ms["title"], "due_on": f"{ms['due']}T20:59:00Z"}, dry).get("number")
+        ms_num[w] = existing[ms["title"]]
+    have = set()
+    for page in range(1, 4):
+        for i in api(f"repos/{repo}/issues?state=all&per_page=100&page={page}"):
+            have.add(i["title"].split(" ")[0].strip("[]"))
     for t in data["tasks"]:
         if t["id"] in have:
             print(f"var: {t['id']}")
@@ -80,12 +93,11 @@ def create_issues(data, repo, dry):
                 + (f"**Bağımlılık:** {t['depends']}  \n" if t.get("depends") else "")
                 + f"\n### Yapılacak\n{t['body']}\n\n### Bitti sayılması için\n"
                 + "".join(f"- [ ] {d}\n" for d in t["done"]) + "- [ ] PR açıldı ve diğer üye onayladı\n")
-        args = ["issue", "create", "-R", repo, "--title", f"[{t['id']}] {day(t['date'])}: {t['title']}",
-                "--body-file", "-", "--label", f"{who.lower()},hafta-{t['week']}", "--milestone", ms_num[t["week"]]]
-        logins = [login] if login else [OWNERS["M"][1], OWNERS["U"][1]]
-        for lg in logins:
-            args += ["--assignee", lg]
-        print(gh(*args, dry=dry, inp=body).strip() or t["id"])
+        payload = {"title": f"[{t['id']}] {day(t['date'])}: {t['title']}", "body": body,
+                   "labels": [who.lower(), f"hafta-{t['week']}"], "milestone": ms_num[t["week"]],
+                   "assignees": [login] if login else [OWNERS["M"][1], OWNERS["U"][1]]}
+        r = api(f"repos/{repo}/issues", "POST", payload, dry)
+        print(f"#{r.get('number', '?')} {t['id']}")
 
 
 def main():
