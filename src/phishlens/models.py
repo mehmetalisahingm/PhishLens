@@ -43,13 +43,22 @@ class StudentCNN(nn.Module):
                  conv1_kernel: int = 5, conv2_channels: int = 64, conv2_kernel: int = 3,
                  hidden: int = 32):
         super().__init__()
-        raise NotImplementedError("U-02: StudentCNN.__init__")
+        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+        # padding=k//2: dizi uzunluğu korunur, Grad-CAM konumları karakterlerle hizalı kalır
+        self.conv1 = nn.Conv1d(embed_dim, conv1_channels, conv1_kernel, padding=conv1_kernel // 2)
+        self.conv2 = nn.Conv1d(conv1_channels, conv2_channels, conv2_kernel, padding=conv2_kernel // 2)
+        self.fc1 = nn.Linear(conv2_channels, hidden)
+        self.fc2 = nn.Linear(hidden, 2)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        raise NotImplementedError("U-02: StudentCNN.forward")
+        h = self.embedding(x).transpose(1, 2)      # (B, L, C) → (B, C, L)
+        h = torch.relu(self.conv1(h))
+        h = torch.relu(self.conv2(h))
+        h = h.amax(dim=2)                          # global max pooling → (B, C)
+        return self.fc2(torch.relu(self.fc1(h)))
 
     def last_conv_layers(self) -> list[nn.Module]:
-        raise NotImplementedError("U-02")
+        return [self.conv2]
 
 
 def build_model(kind: str, vocab_size: int, cfg: dict) -> nn.Module:
