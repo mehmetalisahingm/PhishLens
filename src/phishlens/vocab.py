@@ -62,11 +62,11 @@ class CharVocab:
     # --- kaydet / yükle [HAZIR] ---
     def save(self, path: str | Path) -> None:
         Path(path).write_text(json.dumps({"max_len": self.max_len, "min_freq": self.min_freq,
-                                          "char2id": self.char2id}, ensure_ascii=False))
+                                          "char2id": self.char2id}, ensure_ascii=False), encoding="utf-8")
 
     @classmethod
     def load(cls, path: str | Path) -> "CharVocab":
-        d = json.loads(Path(path).read_text())
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
         v = cls(d["max_len"], d["min_freq"])
         v.char2id = d["char2id"]
         return v
