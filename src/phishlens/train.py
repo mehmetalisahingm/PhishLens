@@ -20,13 +20,16 @@ class URLDataset(Dataset):
     """
 
     def __init__(self, encoded_ids, labels):
-        raise NotImplementedError("U-03: URLDataset")
+        self.x = torch.as_tensor(np.asarray(encoded_ids), dtype=torch.long)
+        self.y = torch.as_tensor(np.asarray(labels), dtype=torch.long)
+        if len(self.x) != len(self.y):
+            raise ValueError(f"URL sayısı ({len(self.x)}) ile etiket sayısı ({len(self.y)}) farklı")
 
     def __len__(self) -> int:
-        raise NotImplementedError("U-03")
+        return len(self.y)
 
     def __getitem__(self, i):
-        raise NotImplementedError("U-03")
+        return self.x[i], self.y[i]
 
 
 def make_loader(dataset: Dataset, batch_size: int, shuffle: bool, seed: int = 42,
