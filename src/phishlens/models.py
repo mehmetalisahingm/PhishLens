@@ -1,38 +1,113 @@
-"""Öğretmen ve öğrenci 1B CNN'ler (öneri B6). [SORUMLU: Mehmet — M-06 TeacherCNN, Utku — U-02 StudentCNN]
 
-İkisi de girdi olarak (B, max_len) boyutlu long tensör alır ve (B, 2) LOGIT döndürür
-(softmax YOK; CrossEntropyLoss ve damıtma kaybı logit bekler).
-Embedding'de padding_idx=0 kullanın.
+"""TeacherCNN ve StudentCNN modelleri."""
 
-Testler: tests/test_models.py (çıktı boyutu + parametre sayısı aralıkları)
-Beklenen parametre (vocab_size = 100): öğretmen ≈ 115 bin, öğrenci ≈ 12 bin.
-"""
 from __future__ import annotations
 
 import torch
 from torch import nn
 
 
+# =====================================================
+# M-06 - TEACHER CNN (MEHMET)
+# =====================================================
+
 class TeacherCNN(nn.Module):
-    """M-06. Embedding(vocab, 32) → paralel 3 dal [Conv1d(32→128, k) + BatchNorm1d + ReLU
-    + global max pooling], k ∈ {3, 5, 7} → birleştir (384) → Linear(384→128) + ReLU
-    + Dropout(0.3) → Linear(128→2).
 
-    Not: Conv1d (B, C, L) bekler, Embedding (B, L, C) verir → transpose(1, 2).
-    """
-
-    def __init__(self, vocab_size: int, embed_dim: int = 32, kernel_sizes=(3, 5, 7),
-                 channels: int = 128, hidden: int = 128, dropout: float = 0.3):
+    def __init__(
+        self,
+        vocab_size: int,
+        embed_dim: int = 32,
+        kernel_sizes=(3, 5, 7),
+        channels: int = 128,
+        hidden: int = 128,
+        dropout: float = 0.3
+    ):
         super().__init__()
-        raise NotImplementedError("M-06: TeacherCNN.__init__")
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        raise NotImplementedError("M-06: TeacherCNN.forward")
+        # Karakter embedding katmani
+        self.embedding = nn.Embedding(
+            vocab_size,
+            embed_dim,
+            padding_idx=0
+        )
+
+        # Paralel convolution katmanlari
+        self.convs = nn.ModuleList([
+            nn.Conv1d(
+                in_channels=embed_dim,
+                out_channels=channels,
+                kernel_size=k,
+                padding=k // 2
+            )
+            for k in kernel_sizes
+        ])
+
+        # Batch normalization
+        self.norms = nn.ModuleList([
+            nn.BatchNorm1d(channels)
+            for _ in kernel_sizes
+        ])
+
+        # Fully connected katman
+        self.fc1 = nn.Linear(
+            channels * len(kernel_sizes),
+            hidden
+        )
+
+        self.dropout = nn.Dropout(dropout)
+
+        # Iki sinif: mesru ve phishing
+        self.fc2 = nn.Linear(hidden, 2)
+
+    def forward(
+        self,
+        x: torch.Tensor
+    ) -> torch.Tensor:
+
+        # (B, L) -> (B, L, C)
+        h = self.embedding(x)
+
+        # Conv1D icin (B, C, L)
+        h = h.transpose(1, 2)
+
+        features = []
+
+        # Paralel CNN dallari
+        for conv, norm in zip(
+            self.convs,
+            self.norms
+        ):
+            z = conv(h)
+
+            z = norm(z)
+
+            z = torch.relu(z)
+
+            # Global max pooling
+            z = z.amax(dim=2)
+
+            features.append(z)
+
+        # 128 + 128 + 128 = 384
+        h = torch.cat(features, dim=1)
+
+        # Fully connected
+        h = torch.relu(self.fc1(h))
+
+        h = self.dropout(h)
+
+        # Softmax yok, logit donduruyoruz
+        return self.fc2(h)
 
     def last_conv_layers(self) -> list[nn.Module]:
-        """1B Grad-CAM için son evrişim katman(lar)ı (U-13 kullanacak)."""
-        raise NotImplementedError("M-06")
 
+        # Grad-CAM icin evrisim katmanlari
+        return list(self.convs)
+
+
+# =====================================================
+# U-02 - STUDENT CNN (UTKU)
+# =====================================================
 
 class StudentCNN(nn.Module):
     """U-02. Embedding(vocab, 16) → Conv1d(16→32, k=5) + ReLU → Conv1d(32→64, k=3) + ReLU
@@ -51,22 +126,44 @@ class StudentCNN(nn.Module):
         self.fc2 = nn.Linear(hidden, 2)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        h = self.embedding(x).transpose(1, 2)      # (B, L, C) → (B, C, L)
+        h = self.embedding(x).transpose(1, 2)
         h = torch.relu(self.conv1(h))
         h = torch.relu(self.conv2(h))
-        h = h.amax(dim=2)                          # global max pooling → (B, C)
+        h = h.amax(dim=2)
         return self.fc2(torch.relu(self.fc1(h)))
 
     def last_conv_layers(self) -> list[nn.Module]:
         return [self.conv2]
 
 
-def build_model(kind: str, vocab_size: int, cfg: dict) -> nn.Module:
-    """[HAZIR] kind ∈ {'teacher', 'student'}; mimari ayarları configs/default.yaml'dan."""
+# =====================================================
+# MODEL OLUSTURUCU
+# =====================================================
+
+def build_model(
+    kind: str,
+    vocab_size: int,
+    cfg: dict
+) -> nn.Module:
+
     if kind == "teacher":
+
         c = cfg["teacher"]
-        return TeacherCNN(vocab_size, c["embed_dim"], tuple(c["kernel_sizes"]),
-                          c["channels"], c["hidden"], c["dropout"])
+
+        return TeacherCNN(
+            vocab_size,
+            c["embed_dim"],
+            tuple(c["kernel_sizes"]),
+            c["channels"],
+            c["hidden"],
+            c["dropout"]
+        )
+
     if kind == "student":
-        return StudentCNN(vocab_size, **cfg["student"])
+
+        return StudentCNN(
+            vocab_size,
+            **cfg["student"]
+        )
+
     raise ValueError(kind)
