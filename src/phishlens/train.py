@@ -12,6 +12,8 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
+from phishlens.metrics import classification_report_dict
+
 
 class URLDataset(Dataset):
     """U-03. (encoded_ids, labels) → __getitem__: (LongTensor[max_len], LongTensor skaler).
@@ -45,7 +47,12 @@ def make_loader(dataset: Dataset, batch_size: int, shuffle: bool, seed: int = 42
 def predict_proba(model: nn.Module, loader: DataLoader, device) -> tuple[np.ndarray, np.ndarray]:
     """U-05. Tüm loader için (y_true, kimlik_avı_olasılığı) döndürür.
     model.eval() unutmayın; olasılık = softmax(logit)[:, 1]."""
-    raise NotImplementedError("U-05: predict_proba")
+    model.eval()
+    ys, ps = [], []
+    for x, y in loader:
+        ps.append(torch.softmax(model(x.to(device)), dim=1)[:, 1].cpu())
+        ys.append(y)
+    return torch.cat(ys).numpy(), torch.cat(ps).numpy()
 
 
 def train_model(model: nn.Module, train_loader: DataLoader, val_loader: DataLoader,
@@ -64,4 +71,33 @@ def train_model(model: nn.Module, train_loader: DataLoader, val_loader: DataLoad
 
     Döndürür: {"best_epoch", "best_val_macro_f1", "history": [ {epoch, train_loss, val_macro_f1}, ... ]}
     """
-    raise NotImplementedError("U-04: train_model")
+    if teacher is not None:
+        raise NotImplementedError("U-05: damıtma için teacher")
+    tc = cfg["train"]
+    model.to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
+    if loss_fn is None:
+        loss_fn = nn.CrossEntropyLoss()
+
+    history, best_epoch, best_f1 = [], 0, -1.0
+    for epoch in range(1, tc["max_epochs"] + 1):
+        model.train()                              # predict_proba eval moduna alıyor, her epoch geri al
+        total, n = 0.0, 0
+        for x, y in train_loader:
+            x, y = x.to(device), y.to(device)
+            optimizer.zero_grad()
+            loss = loss_fn(model(x), y)
+            loss.backward()
+            optimizer.step()
+            total += loss.item() * len(y)          # son batch küçük olabilir: örnek sayısıyla ağırlıkla
+            n += len(y)
+
+        y_val, p_val = predict_proba(model, val_loader, device)
+        f1 = float(classification_report_dict(y_val, p_val)["macro_f1"])
+        history.append({"epoch": epoch, "train_loss": total / n, "val_macro_f1": f1})
+        if f1 > best_f1:
+            best_epoch, best_f1 = epoch, f1
+            torch.save(model.state_dict(), ckpt_path)
+        # TODO U-05: erken durdurma (patience) ve en iyi ağırlıkları geri yükleme
+
+    return {"best_epoch": best_epoch, "best_val_macro_f1": best_f1, "history": history}
