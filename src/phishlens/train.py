@@ -71,33 +71,61 @@ def train_model(model: nn.Module, train_loader: DataLoader, val_loader: DataLoad
 
     Döndürür: {"best_epoch", "best_val_macro_f1", "history": [ {epoch, train_loss, val_macro_f1}, ... ]}
     """
-    if teacher is not None:
-        raise NotImplementedError("U-05: damıtma için teacher")
     tc = cfg["train"]
+    patience = int(tc["patience"])
+    max_epochs = int(tc["max_epochs"])
+    if patience < 1 or max_epochs < 1:
+        raise ValueError("patience and max_epochs must be positive")
+    ckpt_path = Path(ckpt_path)
+    ckpt_path.parent.mkdir(parents=True, exist_ok=True)
     model.to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
-    if loss_fn is None:
+    if teacher is not None:
+        if loss_fn is None:
+            raise ValueError("Distillation requires a loss function")
+        if teacher is model:
+            raise ValueError("Teacher must be a separate model")
+        teacher.to(device).eval()
+        teacher.requires_grad_(False)
+    elif loss_fn is None:
         loss_fn = nn.CrossEntropyLoss()
+    optimizer = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
 
     history, best_epoch, best_f1 = [], 0, -1.0
-    for epoch in range(1, tc["max_epochs"] + 1):
-        model.train()                              # predict_proba eval moduna alıyor, her epoch geri al
+    stale = 0
+    for epoch in range(1, max_epochs + 1):
+        model.train()
         total, n = 0.0, 0
         for x, y in train_loader:
             x, y = x.to(device), y.to(device)
-            optimizer.zero_grad()
-            loss = loss_fn(model(x), y)
+            optimizer.zero_grad(set_to_none=True)
+            logits = model(x)
+            if teacher is None:
+                loss = loss_fn(logits, y)
+            else:
+                with torch.no_grad():
+                    teacher_logits = teacher(x)
+                loss = loss_fn(logits, teacher_logits, y)
             loss.backward()
             optimizer.step()
-            total += loss.item() * len(y)          # son batch küçük olabilir: örnek sayısıyla ağırlıkla
+            total += loss.item() * len(y)
             n += len(y)
+        if not n:
+            raise ValueError("Empty training loader")
 
         y_val, p_val = predict_proba(model, val_loader, device)
         f1 = float(classification_report_dict(y_val, p_val)["macro_f1"])
         history.append({"epoch": epoch, "train_loss": total / n, "val_macro_f1": f1})
+        print(f"Epoch {epoch}/{max_epochs} loss={total/n:.5f} val_macro_f1={f1:.5f}", flush=True)
         if f1 > best_f1:
             best_epoch, best_f1 = epoch, f1
             torch.save(model.state_dict(), ckpt_path)
-        # TODO U-05: erken durdurma (patience) ve en iyi ağırlıkları geri yükleme
+            stale = 0
+        else:
+            stale += 1
+            if stale >= patience:
+                print(f"Early stopping at epoch {epoch}; best epoch {best_epoch}", flush=True)
+                break
 
+    model.load_state_dict(torch.load(ckpt_path, map_location=device, weights_only=True))
+    model.eval()
     return {"best_epoch": best_epoch, "best_val_macro_f1": best_f1, "history": history}
