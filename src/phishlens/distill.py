@@ -10,6 +10,7 @@ Testler: tests/test_distill.py
 from __future__ import annotations
 
 import torch
+import torch.nn.functional as F
 
 
 def distillation_loss(student_logits: torch.Tensor, teacher_logits: torch.Tensor,
@@ -21,7 +22,12 @@ def distillation_loss(student_logits: torch.Tensor, teacher_logits: torch.Tensor
     reduction="batchmean"). Argüman sırasına dikkat: ilk argüman LOG olasılık.
     T² çarpanı neden var? Raporda tek cümleyle açıklayın (gradyan ölçeği 1/T² küçülür).
     """
-    raise NotImplementedError("U-06: distillation_loss")
+    T = temperature
+    ce = F.cross_entropy(student_logits, targets)
+    soft_teacher = F.softmax(teacher_logits.detach() / T, dim=1)   # öğretmen donuk: gradyan almaz
+    kl = F.kl_div(F.log_softmax(student_logits / T, dim=1), soft_teacher, reduction="batchmean")
+    # T² çarpanı: yumuşak hedeflerin gradyanı 1/T² küçülür; bununla CE'ye denk ölçeğe gelir
+    return (1 - alpha) * ce + alpha * T * T * kl
 
 
 def make_distill_loss(temperature: float, alpha: float):
