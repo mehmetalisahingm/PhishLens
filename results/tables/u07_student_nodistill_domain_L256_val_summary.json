@@ -1,0 +1,24 @@
+{
+  "task": "U-07",
+  "description": "Damıtmasız öğrenci (StudentCNN, alpha = 0), 3 tohum. YALNIZCA doğrulama kümesi.",
+  "config": "configs/default.yaml (değişiklik yok)",
+  "split": "data/processed/split_domain.parquet",
+  "max_len": 256,
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "code": "PR 66 (U-05) commit 5d1e91d",
+  "hardware": "CPU (Windows, PyTorch CPU)",
+  "mean_std": {
+    "macro_f1": "0.9975 ± 0.0001",
+    "phish_precision": "0.9999 ± 0.0001",
+    "phish_recall": "0.9943 ± 0.0001",
+    "fpr": "0.0001 ± 0.0001",
+    "fnr": "0.0057 ± 0.0001",
+    "pr_auc": "0.9984 ± 0.0001",
+    "roc_auc": "0.9980 ± 0.0001",
+    "accuracy": "0.9975 ± 0.0001"
+  }
+}
