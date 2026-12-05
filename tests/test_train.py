@@ -34,3 +34,37 @@ def test_training_learns_toy_task(tmp_path):
     assert (tmp_path / "best.pt").exists()
     y, p = predict_proba(model, make_loader(va, 128, False), torch.device("cpu"))
     assert len(y) == len(p) == 200 and ((p >= 0) & (p <= 1)).all()
+
+
+def test_early_stopping_restores_checkpoint(tmp_path, monkeypatch):
+    import phishlens.train as training
+    ds = URLDataset(*toy(32))
+    loader = make_loader(ds, 16, False)
+    cfg = {"train": {"lr": .001, "weight_decay": 0., "max_epochs": 8, "patience": 2}}
+    model = StudentCNN(30)
+    scores = iter([.8, .7, .6])
+    monkeypatch.setattr(training, "classification_report_dict",
+                        lambda *args: {"macro_f1": next(scores)})
+    ckpt = tmp_path / "best.pt"
+    result = train_model(model, loader, loader, cfg, torch.device("cpu"), ckpt)
+    assert len(result["history"]) == 3
+    assert result["best_epoch"] == 1
+    best = torch.load(ckpt, weights_only=True)
+    assert all(torch.equal(v, best[k]) for k, v in model.state_dict().items())
+    assert not model.training
+
+
+def test_distillation_freezes_teacher(tmp_path):
+    from phishlens.distill import make_distill_loss
+    ds = URLDataset(*toy(32))
+    loader = make_loader(ds, 16, False)
+    cfg = {"train": {"lr": .001, "weight_decay": 0., "max_epochs": 1, "patience": 2}}
+    teacher, student = StudentCNN(30), StudentCNN(30)
+    before = {k: v.clone() for k, v in teacher.state_dict().items()}
+    result = train_model(student, loader, loader, cfg, torch.device("cpu"),
+                         tmp_path / "best.pt", loss_fn=make_distill_loss(4., .5),
+                         teacher=teacher)
+    assert result["best_epoch"] == 1
+    assert not teacher.training
+    assert all(p.grad is None and not p.requires_grad for p in teacher.parameters())
+    assert all(torch.equal(v, before[k]) for k, v in teacher.state_dict().items())
