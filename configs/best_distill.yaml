@@ -1,0 +1,46 @@
+# U-09: E2 ızgarasından seçilen damıtma ayarı (yalnızca DOĞRULAMA makro-F1, tohum 42).
+# T in {1, 2, 4}, alpha = 0.5 -> T = 1 (0.99755). Tablo: results/tables/e2_distill_grid_val.csv
+# default.yaml ile tek fark: distill.temperature. Kullanım: --config configs/best_distill.yaml
+# PhishLens varsayılan ayarları. Deneylerde bu dosyayı kopyalayıp yalnızca değişen alanları değiştirin
+# (ör. configs/e2_T4_a05.yaml). Her sonuç tablosunda hangi config kullanıldığı yazılmalı.
+
+seeds: [42, 123, 2026]
+
+data:
+  raw_csv: data/raw/PhiUSIIL_Phishing_URL_Dataset.csv
+  processed_dir: data/processed
+  split_file: data/processed/split_domain.parquet   # E3'te split_random.parquet
+  max_len: 256                                      # E4'te 128
+  split_ratios: [0.70, 0.15, 0.15]                  # train / val / test
+
+teacher:
+  embed_dim: 32
+  kernel_sizes: [3, 5, 7]
+  channels: 128
+  hidden: 128
+  dropout: 0.3
+
+student:
+  embed_dim: 16
+  conv1_channels: 32
+  conv1_kernel: 5
+  conv2_channels: 64
+  conv2_kernel: 3
+  hidden: 32
+
+train:
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  batch_size: 256
+  max_epochs: 25
+  patience: 5               # doğrulama makro-F1'ine göre erken durdurma
+  num_workers: 2
+
+distill:
+  temperature: 1.0          # E2 seçimi (U-09); ızgara {1, 2, 4}
+  alpha: 0.5                # E2: {0 (damıtmasız), 0.5}
+
+efficiency:
+  warmup: 50
+  repeats: 500              # batch = 1, CPU, medyan ms/URL
