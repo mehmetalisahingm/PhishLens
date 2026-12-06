@@ -1,0 +1,57 @@
+{
+  "task": "U-10",
+  "description": "Damıtılmış öğrenci (StudentCNN), 3 tohum. YALNIZCA doğrulama kümesi.",
+  "config": "configs/best_distill.yaml (T = 1, alpha = 0.5; PR 71). Tohum 42 koşusu E2 ızgarasındaki T = 1 koşusudur (aynı ayar).",
+  "teacher": "runs/teacher_domain_L256_s42 (M-07), val macro-F1 0.99761",
+  "split": "data/processed/split_domain.parquet",
+  "max_len": 256,
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "code": "main @ e026b22",
+  "hardware": "CPU (Windows, PyTorch CPU)",
+  "mean_std": {
+    "macro_f1": "0.9975 ± 0.0001",
+    "phish_precision": "0.9999 ± 0.0001",
+    "phish_recall": "0.9943 ± 0.0002",
+    "fpr": "0.0001 ± 0.0001",
+    "fnr": "0.0057 ± 0.0002",
+    "pr_auc": "0.9986 ± 0.0000",
+    "roc_auc": "0.9982 ± 0.0001",
+    "accuracy": "0.9975 ± 0.0001"
+  },
+  "per_seed_diff_vs_u07": {
+    "macro_f1": [
+      0.000146,
+      -0.000146,
+      -0.0
+    ],
+    "phish_recall": [
+      0.000336,
+      -0.000336,
+      -6.7e-05
+    ],
+    "fpr": [
+      0.0,
+      0.0,
+      -4.9e-05
+    ],
+    "pr_auc": [
+      0.000193,
+      9.6e-05,
+      0.000104
+    ],
+    "fn": [
+      -5,
+      5,
+      1
+    ],
+    "fp": [
+      0,
+      0,
+      -1
+    ]
+  }
+}
