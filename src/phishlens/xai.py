@@ -1,6 +1,8 @@
 """Açıklanabilirlik (öneri B10). [SORUMLU: Utku — U-12, U-13, U-14]"""
 from __future__ import annotations
 
+import html
+
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -82,5 +84,40 @@ def grad_cam_1d(model, ids: torch.Tensor, target: int = 1) -> np.ndarray:
 
 def render_html(url: str, scores: np.ndarray, mask_domain: bool = True) -> str:
     """U-14. URL karakterlerini katkıya göre renklendiren küçük bir HTML parçası.
-    mask_domain=True: rapor/sunumda gerçek saldırı alan adı maskelenir (etik, öneri B5)."""
-    raise NotImplementedError("U-14: render_html")
+    mask_domain=True: rapor/sunumda gerçek saldırı alan adı maskelenir (etik, öneri B5).
+
+    - scores: (max_len,) karakter başına katkı (IG: işaretli, Grad-CAM: [0, 1]). URL
+      max_len'den uzunsa yalnızca modelin gördüğü ilk len(scores) karakter gösterilir.
+    - Renk: pozitif (target yönünde) kırmızı, negatif mavi; yoğunluk |skor| / max|skor|.
+    - Maskeleme: host'taki her karakter "•" olur; baştaki "www." ve noktalar korunur
+      (alan adının yapısı ve "www." kısa yolu görünür kalır). Şema ve yol açık kalır.
+      Konumlar değişmez, böylece renkler doğru karaktere düşer.
+    """
+    scores = np.asarray(scores, dtype=float).reshape(-1)
+    n = min(len(url), len(scores))
+    text, s = url[:n], scores[:n]
+    if mask_domain:
+        text = _mask_host(text)
+
+    peak = float(np.max(np.abs(s))) if n else 0.0
+    spans = []
+    for ch, v in zip(text, s):
+        a = abs(v) / peak if peak > 0 else 0.0
+        rgb = "220,38,38" if v > 0 else "37,99,235"
+        spans.append(
+            f'<span style="background:rgba({rgb},{a:.2f})" title="{v:+.3f}">{html.escape(ch)}</span>'
+        )
+    return '<span style="font-family:monospace;white-space:pre">' + "".join(spans) + "</span>"
+
+
+def _mask_host(url: str) -> str:
+    """Host karakterlerini "•" ile değiştir; "www." öneki ve noktalar kalır. Uzunluk değişmez."""
+    start = url.find("://")
+    start = start + 3 if start >= 0 else 0
+    end = start
+    while end < len(url) and url[end] not in "/?#":
+        end += 1
+    keep = 4 if url[start:start + 4].lower() == "www." else 0
+    host = url[start + keep:end]
+    masked = "".join(c if c == "." else "•" for c in host)
+    return url[:start + keep] + masked + url[end:]
