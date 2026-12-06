@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from torch import nn
 
 
@@ -33,8 +34,50 @@ def char_attributions_ig(model, ids: torch.Tensor, target: int = 1, n_steps: int
 def grad_cam_1d(model, ids: torch.Tensor, target: int = 1) -> np.ndarray:
     """U-13. Son evrişim katmanında 1B Grad-CAM (model.last_conv_layers()).
     Kanal ağırlığı = gradyanların zaman ekseni ortalaması; harita = ReLU(Σ ağırlık·aktivasyon),
-    max_len'e doğrusal enterpolasyon, [0, 1]'e normalize. Döndür: (max_len,)."""
-    raise NotImplementedError("U-13: grad_cam_1d")
+    max_len'e doğrusal enterpolasyon, [0, 1]'e normalize. Döndür: (max_len,).
+
+    Birden çok katman (öğretmenin k = 3, 5, 7 dalları) varsa her dalın haritası max_len'e
+    getirilip toplanır, sonra normalize edilir. Grad-CAM yalnızca target yönündeki
+    (pozitif) kanıtı gösterir; IG'nin aksine işaretli değildir.
+    """
+    if ids.dim() == 1:
+        ids = ids.unsqueeze(0)
+    if ids.shape[0] != 1:
+        raise ValueError(f"Tek URL bekleniyor, gelen boyut: {tuple(ids.shape)}")
+    model.eval()
+    device = next(model.parameters()).device
+    ids = ids.to(device=device, dtype=torch.long)
+    max_len = ids.shape[1]
+
+    acts: list[torch.Tensor] = []
+
+    def keep(_module, _inp, out):
+        # Çıktıyı grafiğin yaprağı yapıp sakla: model donuk olsa da (requires_grad=False)
+        # bu aktivasyona göre gradyan alınabilir. Sonraki katmanlar bu tensörden devam eder.
+        out = out.detach().requires_grad_(True)
+        acts.append(out)
+        return out
+
+    hooks = [layer.register_forward_hook(keep) for layer in model.last_conv_layers()]
+    try:
+        with torch.enable_grad():
+            logit = model(ids)[0, target]
+            grads = torch.autograd.grad(logit, acts)   # parametre gradyanlarına dokunmaz
+    finally:
+        for h in hooks:
+            h.remove()
+
+    cam = torch.zeros(max_len, device=device)
+    for a, g in zip(acts, grads):                  # a, g: (1, C, L')
+        w = g.mean(dim=2, keepdim=True)            # kanal ağırlığı: zaman ekseni ortalaması
+        m = torch.relu((w * a).sum(dim=1, keepdim=True))       # (1, 1, L')
+        if m.shape[-1] != max_len:
+            m = F.interpolate(m, size=max_len, mode="linear", align_corners=False)
+        cam += m.view(-1)
+    cam = cam.detach()
+    if cam.max() > 0:
+        cam = cam / cam.max()
+    return cam.cpu().numpy()
 
 
 def render_html(url: str, scores: np.ndarray, mask_domain: bool = True) -> str:
