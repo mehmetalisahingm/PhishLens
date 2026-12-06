@@ -1,6 +1,9 @@
 """U-12 testleri: Layer Integrated Gradients (sentetik, eğitimsiz modelle)."""
 import numpy as np
+import pytest
 import torch
+
+pytest.importorskip("captum")  # CI captum kurmuyor; orada ATLANDI görünür
 
 from phishlens.models import StudentCNN, TeacherCNN
 from phishlens.xai import char_attributions_ig

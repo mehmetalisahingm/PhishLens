@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import numpy as np
 import torch
-from captum.attr import LayerIntegratedGradients
 from torch import nn
 
 
@@ -16,6 +15,8 @@ def char_attributions_ig(model, ids: torch.Tensor, target: int = 1, n_steps: int
     logit(ids) - logit(PAD dizisi) eder (IG'nin tamlık özelliği). PAD konumlarında girdi
     baseline ile aynı olduğu için katkı tam 0'dır.
     """
+    from captum.attr import LayerIntegratedGradients  # yalnızca burada gerekli; CI'da captum kurulu değil
+
     if ids.dim() == 1:
         ids = ids.unsqueeze(0)
     if ids.shape[0] != 1:
