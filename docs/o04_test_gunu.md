@@ -21,7 +21,7 @@
 ## Ön kontrol (O-03'te, test kümesine dokunmadan)
 
 ```bash
-for r in $(cat docs/final_runs.txt); do test -f $r/best.pt -a -f $r/vocab.json -a -f $r/result.json && echo "var  $r" || echo "YOK  $r"; done
+for r in $(tr -d "" < docs/final_runs.txt); do test -f $r/best.pt -a -f $r/vocab.json -a -f $r/result.json && echo "var  $r" || echo "YOK  $r"; done
 ```
 
 ```bash
@@ -33,7 +33,7 @@ pytest -q
 1. Ana test (E1–E4):
 
 ```bash
-python scripts/evaluate_test.py --runs $(cat docs/final_runs.txt) --i-understand-test-is-final
+python scripts/evaluate_test.py --runs $(tr -d "" < docs/final_runs.txt) --i-understand-test-is-final
 ```
 
 2. Baseline'ların testi (alan adı bölmesi; gerekirse E3 için rastgele bölme):
@@ -49,7 +49,7 @@ python scripts/run_baseline.py --split-file data/processed/split_random.parquet 
 3. E6, ikinci veri seti (yalnızca ilk 9 koşu):
 
 ```bash
-python scripts/evaluate_test.py --runs $(head -n 9 docs/final_runs.txt) --split-file data/processed/cross_test.parquet --i-understand-test-is-final
+python scripts/evaluate_test.py --runs $(tr -d "" < docs/final_runs.txt | head -n 9) --split-file data/processed/cross_test.parquet --i-understand-test-is-final
 ```
 
 Çıktılar: `results/tables/test_final.csv`, `results/tables/test_cross.csv`,
@@ -62,3 +62,6 @@ python scripts/evaluate_test.py --runs $(head -n 9 docs/final_runs.txt) --split-
   değerlendirmek için betikte küçük bir ekleme gerekiyor (ya da E6 tablosunda baseline olmaz).
 - **E3/E4 koşuları:** 10. ve 11. satırlar O-03'e kadar `runs/` altında ve Drive'da olmalı; olmazsa
   listeden çıkarılır ve raporda belirtilir.
+
+> Not: Komutlardaki `tr -d "\r"`, dosya Windows'ta CRLF satır sonlarıyla açıldığında yolların sonuna
+> görünmez `\r` eklenmesini önler; Linux/Colab'da etkisizdir.
