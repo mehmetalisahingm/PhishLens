@@ -37,15 +37,33 @@ Meşru URL'lerin tamamının ana sayfa biçiminde olması, meşru örneklerin po
 sayfalarından, kimlik avı örneklerinin ise kimlik avı akışlarından (tam URL olarak) toplandığını
 düşündürmektedir. İki sınıfın farklı kaynaklardan ve farklı biçimlerde toplanması, modelin sınıfı değil
 kaynağı öğrenmesine yol açar. Bu yanlılık eğitim, doğrulama ve test kümelerinin hepsinde aynı olduğundan
-alan adı bölmesi onu gideremez; yalnızca farklı bir veri setiyle (E6) ölçülebilir. `[TEST: E6 sonucu]`
+alan adı bölmesi onu gideremez; yalnızca farklı bir veri setiyle (E6) ölçülebilir.
 
-### 5.4 Zamansal genelleme
+E6 bu yanlılığın etkisini doğrudan gösterdi (Bölüm 4.6). PhiUSIIL'de eğitilmiş öğretmenler PhreshPhish'te
+meşru URL'lerin neredeyse tamamını kimlik avı saydı: makro-F1 0.254 (doğrulamada 0.9976), FPR ≈ 1.0,
+ROC-AUC 0.48–0.59. PhreshPhish'te meşru URL'lerin çoğunun yolu olduğundan, PhiUSIIL'de öğrenilen "yol varsa
+kimlik avı" kuralı orada çöküyor. Bu hipotezi PhreshPhish sonuçlarını görmeden önce yazmıştık (Bölüm 4.5
+ve bu bölümün ilk sürümü); test hipotezi doğruladı. Öğrencilerin E6 sonuçları O-04'te alınacak. `[TEST]`
+
+### 5.4 Ek analizler ve protokol
+
+PhreshPhish, PhiUSIIL test kümesinden önce açıldı ve öğretmenler bu kümede erken değerlendirildi. Teste
+giren 11 koşu (`docs/final_runs.txt`) bu sonuçtan sonra değiştirilmedi. Sonucu gördükten sonra, kısa yolu
+kaldırmak için girdiyi normalize eden modeller denendi. Bunlar PhreshPhish'e bakılarak tasarlandığından
+ek analiz olarak raporlanıyor; PhreshPhish bu modeller için bağımsız bir test kümesi değildir.
+
+- Şema, `www.` ve sondaki `/` atılınca (`basic`) genelleme düzelmiyor (makro-F1 0.332), çünkü yol duruyor.
+- URL alan adına indirgenince (`host`) PhiUSIIL doğrulama skoru düşüyor, PhreshPhish'te öğrenci 0.756 ±
+  0.017'ye çıkıyor. Ancak aynı girdiyle TF-IDF + LR de 0.776 alıyor; karakter CNN'inin bu ayarda
+  doğruluk katkısı yok.
+
+### 5.5 Zamansal genelleme
 
 Veri setinde toplama zamanı bilgisi kullanılmadı ve bölme zamana göre yapılmadı. Kimlik avı alan adları
 ve URL kalıpları hızla değiştiği için, modelin gelecekte toplanan URL'lerdeki başarısı bilinmemektedir.
 Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zaman dilimlerine genellemeyi ölçmez.
 
-### 5.5 Deney tasarımı
+### 5.6 Deney tasarımı
 
 - Bütün öğrenciler tek bir öğretmenden (tohum 42) damıtıldı; öğretmen tohumunun damıtmaya etkisi
   incelenmedi.
@@ -55,7 +73,7 @@ Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zam
   durumuna bağlıdır (ilk ölçüm ~7 kat yavaştı); yalnızca öğretmen/öğrenci oranı (~5 kat) güvenilirdir.
   Mobil ya da tarayıcı içi gerçek dağıtım ölçülmedi.
 
-### 5.6 Açıklanabilirlik yöntemlerinin sınırlılıkları
+### 5.7 Açıklanabilirlik yöntemlerinin sınırlılıkları
 
 - Integrated Gradients sonuçları baseline seçimine bağlıdır; tamamen PAD dizisi kullanıldı, başka
   baseline'lar denenmedi.
@@ -64,7 +82,7 @@ Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zam
 - Kısa yol testindeki değiştirilmiş URL'ler gerçekte var olmayabilir; test, modelin biçime duyarlılığını
   ölçer, değiştirilmiş URL'lerin gerçek etiketini değil.
 
-### 5.7 Etik
+### 5.8 Etik
 
 Hiçbir kimlik avı URL'sine ağ isteği gönderilmedi; bütün analizler dize üzerinde yapıldı. Rapordaki ve
 sunumdaki örneklerde alan adları, yoldaki e-postalar ve gömülü adresler maskelendi. Model bir araştırma
@@ -80,7 +98,9 @@ prototipidir; Bölüm 5.2'deki kısa yol nedeniyle tek başına bir güvenlik ka
   bir açık yoktur.
 - Açıklanabilirlik analizi, iki modelin de URL biçimine dayandığını ve bütün hataların bu kısa yoldan
   geldiğini gösterdi. Bu bulgu, yüksek skorların veri toplama biçimini yansıttığını ortaya koyuyor.
-- `[TEST: E6]` İkinci veri setindeki sonuç, bu kısa yolun gerçek genellemeyi ne ölçüde bozduğunu gösterecek.
+- İkinci veri setinde (PhreshPhish, E6) öğretmenlerin makro-F1'i 0.9976'dan 0.254'e düştü; meşru URL'lerin
+  neredeyse tamamı kimlik avı sayıldı. Kısa yol gerçek genellemeyi bozuyor. Girdi alan adına indirgenince
+  genelleme artıyor (0.756), ama basit bir TF-IDF + LR de aynı düzeye ulaşıyor (ek analiz). `[TEST: öğrenciler]`
 - **Gelecek çalışma:** biçim dengelenmiş bir veri seti (meşru URL'lerde yol ve `http` örnekleri), zamana
   göre bölme, damıtmanın daha zor bir veri setinde ya da daha büyük bir öğretmen–öğrenci açığında denenmesi.
 
@@ -92,7 +112,7 @@ bölümünde kayıt altına alındı; aşağıdaki tablo bu kayıtların özetid
 | Üye | Araç | Kullanıldığı işler (PR) |
 |---|---|---|
 | Utku | Claude Code (Anthropic) | Görev planı ve issue'lar (PR 58); kod ve testler: `CharVocab`, `StudentCNN`, `URLDataset`, eğitim döngüsü, damıtma kaybı, Integrated Gradients, Grad-CAM, `render_html` (PR 59–61, 63, 64, 68–70); deney koşuları, özet betikleri ve tablolar (PR 67, 71–74); XAI vaka çalışması betiği (PR 74); rapor taslakları (U-15, O-06) ve PR açıklamaları |
-| Mehmet | ChatGPT (OpenAI) | EDA notebook'u (PR 62); veri temizliği, sızıntısız bölme, baseline ve TeacherCNN için kod önerileri ve hata düzeltmeleri (PR 65); eğitim döngüsünün tamamlanması (PR 66); ikinci veri setinin hazırlanması ve sentetik testler (PR 76) |
+| Mehmet | ChatGPT (OpenAI) | EDA notebook'u (PR 62); veri temizliği, sızıntısız bölme, baseline ve TeacherCNN için kod önerileri ve hata düzeltmeleri (PR 65); eğitim döngüsünün tamamlanması (PR 66); ikinci veri setinin hazırlanması ve sentetik testler (PR 76). PR 80–82 commit'lerinde Claude (Anthropic) ortak yazar olarak görünüyor `[Mehmet: aracı ve kapsamı doğrula]` |
 
 **Sorumluluk.** Yapay zekânın ürettiği her kod parçası PR ile diğer üyenin incelemesinden geçti ve
 `tests/` altındaki kabul testleriyle doğrulandı. Bütün sayılar gerçek koşulardan (`runs/*/result.json`)
