@@ -1,0 +1,11 @@
+runs/teacher_domain_L256_s42
+runs/teacher_domain_L256_s123
+runs/teacher_domain_L256_s2026
+runs/student_domain_L256_s42
+runs/student_domain_L256_s123
+runs/student_domain_L256_s2026
+runs/distilled_domain_L256_s42_T1_a0.5
+runs/distilled_domain_L256_s123_T1_a0.5
+runs/distilled_domain_L256_s2026_T1_a0.5
+runs/teacher_random_L256_s42
+runs/teacher_domain_L128_s42
