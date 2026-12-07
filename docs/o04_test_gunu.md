@@ -1,6 +1,6 @@
 # O-04: Test günü komutları
 
-> Bu belge O-03'te (16 Aralık) ikimiz onaylayınca donar. Test sonuçlarına bakıldıktan sonra
+> Bu belge O-03'te ikimiz onaylayınca donar. Test sonuçlarına bakıldıktan sonra
 > hiçbir koşu, ayar ya da eşik değiştirilmez; sonuçlar olduğu gibi raporlanır.
 
 ## Teste giren koşular (`docs/final_runs.txt`)

@@ -2,15 +2,14 @@
 # Varsayım: kişi başı günde ~2 saat. Sahip: M = Mehmet (mehmetalisahingm), U = Utku (Utkuuzun14), O = ortak.
 
 milestones:
-  - {title: "Hafta 1: Veri ve altyapı", due: "2026-12-09"}
-  - {title: "Hafta 2: Modeller ve damıtma", due: "2026-12-16"}
-  - {title: "Hafta 3: Test, XAI, analiz", due: "2026-12-23"}
-  - {title: "Hafta 4: Rapor ve sunum", due: "2026-12-31"}
+  - {title: "Hafta 1: Veri ve altyapı"}
+  - {title: "Hafta 2: Modeller ve damıtma"}
+  - {title: "Hafta 3: Test, XAI, analiz"}
+  - {title: "Hafta 4: Rapor ve sunum"}
 
 tasks:
   # ───────────── HAFTA 1 ─────────────
   - id: O-01
-    date: 2026-12-03
     owner: O
     week: 1
     title: Kurulum ve repo turu
@@ -18,7 +17,6 @@ tasks:
     body: Repoyu klonla, `pip install -r requirements.txt`, `pytest -q -rs` çalıştır (4 passed, 27 skipped görmelisin). Colab defterini T4'te aç, Drive bağlantısını kur. CONTRIBUTING.md'yi oku. Ortak Drive klasörünü (PhishLens/runs) aç ve paylaş.
     done: ["İkimizde de pytest çalışıyor", "Colab'da repo klonlandı", "Drive klasörü paylaşıldı"]
   - id: M-01
-    date: 2026-12-03
     owner: M
     week: 1
     title: Veriyi indir ve keşifsel analiz (EDA)
@@ -26,7 +24,6 @@ tasks:
     body: "`python scripts/download_data.py`. Defterde: satır sayısı, sınıf dağılımı, URL uzunluk histogramı (sınıf bazında), 128/256 karakteri aşan URL oranı, en sık 20 eTLD+1, tekrar eden URL sayısı. Her sınıftan 10 örnek URL'ye bak; meşru URL'ler çoğunlukla yalnızca ana sayfa mı? (tavan riski için ilk ipucu)."
     done: ["01_eda.ipynb repoda", "Bulgular issue'ya 5 madde olarak yazıldı"]
   - id: U-01
-    date: 2026-12-03
     owner: U
     week: 1
     title: Karakter sözlüğü (CharVocab)
@@ -34,7 +31,6 @@ tasks:
     body: fit, encode, truncation_rate. Sözlük yalnızca eğitimden; 0 = PAD, 1 = UNK, karakterler 2'den başlar.
     done: ["pytest tests/test_vocab.py → 5 passed"]
   - id: M-02
-    date: 2026-12-04
     owner: M
     week: 1
     depends: M-01
@@ -43,7 +39,6 @@ tasks:
     body: Etiketi çevir (1 = kimlik avı), boşlukları sil, şema/alan adını küçült, tekrarları ve çelişkili etiketleri at. Her adımda atılan satır sayısını yazdır.
     done: ["test_clean_* testleri geçiyor", "Atılan satır sayıları issue'da"]
   - id: U-02
-    date: 2026-12-04
     owner: U
     week: 1
     title: Öğrenci CNN (StudentCNN)
@@ -51,7 +46,6 @@ tasks:
     body: Embedding(16) → Conv1d(32, k5) → Conv1d(64, k3) → global max pool → Dense(32) → 2 logit. padding_idx=0. last_conv_layers() da yazılsın.
     done: ["test_student_* geçiyor (≈12.5 bin parametre)"]
   - id: M-03
-    date: 2026-12-05
     owner: M
     week: 1
     depends: M-02
@@ -60,7 +54,6 @@ tasks:
     body: registered_domain (tldextract, internetsiz) ve group_split (StratifiedGroupKFold, 20 katlama → 14/3/3). Projenin en kritik görevi.
     done: ["test_registered_domain ve test_group_split_* geçiyor", "domain_overlap hepsi 0"]
   - id: U-03
-    date: 2026-12-05
     owner: U
     week: 1
     depends: U-01
@@ -69,7 +62,6 @@ tasks:
     body: URLDataset (__len__, __getitem__ → LongTensor). make_loader hazır.
     done: ["test_dataset_items geçiyor"]
   - id: M-04
-    date: 2026-12-06
     owner: M
     week: 1
     depends: M-03
@@ -78,7 +70,6 @@ tasks:
     body: random_split (yalnızca E3 için). Sonra `python scripts/make_splits.py` gerçek veride; split_domain_summary.csv ve split_random_summary.csv'yi repoya ekle. Parquet dosyalarını Drive'a koy.
     done: ["test_random_split_leaks_domains geçiyor", "results/tables/split_*_summary.csv repoda"]
   - id: U-04
-    date: 2026-12-06
     owner: U
     week: 1
     depends: U-02, U-03
@@ -87,7 +78,6 @@ tasks:
     body: AdamW, epoch döngüsü, CrossEntropy, her epoch sonunda doğrulama makro-F1. (Erken durdurma ve checkpoint ertesi gün.)
     done: ["Döngü sentetik veride çalışıyor, kayıp düşüyor"]
   - id: M-05
-    date: 2026-12-07
     owner: M
     week: 1
     depends: M-04
@@ -96,7 +86,6 @@ tasks:
     body: Çoğunluk + TF-IDF karakter n-gram + LR (C ∈ {0.1, 1, 10}, doğrulamada seçim). `python scripts/run_baseline.py` (domain) ve `--split-file data/processed/split_random.parquet` (random). Domain bölmesinde makro-F1 ≥ 0.98 ise script uyarı verir → E6 zorunlu.
     done: ["results/tables/baseline_*_val.json repoda", "Tavan kararı için skor issue'da"]
   - id: U-05
-    date: 2026-12-07
     owner: U
     week: 1
     depends: U-04
@@ -105,7 +94,6 @@ tasks:
     body: patience=5, en iyi val makro-F1 ağırlıkları kaydedilip sonda geri yüklenir; damıtma için teacher argümanı (no_grad). predict_proba yaz.
     done: ["pytest tests/test_train.py → 2 passed"]
   - id: M-06
-    date: 2026-12-08
     owner: M
     week: 1
     title: Öğretmen CNN (TeacherCNN)
@@ -113,7 +101,6 @@ tasks:
     body: Embedding(32) → paralel Conv1d k∈{3,5,7} ×128 + BN + ReLU + global max → 384 → Dense(128) + Dropout → 2. last_conv_layers() da yazılsın.
     done: ["pytest tests/test_models.py → 5 passed (≈115 bin parametre)"]
   - id: U-06
-    date: 2026-12-08
     owner: U
     week: 1
     title: Damıtma kaybı (distillation_loss)
@@ -121,7 +108,6 @@ tasks:
     body: (1-α)·CE + α·T²·KL. T² çarpanının nedenini PR açıklamasına bir cümleyle yaz (rapora girecek).
     done: ["pytest tests/test_distill.py → 4 passed", "Tüm testler yeşil: 31 passed"]
   - id: O-02
-    date: 2026-12-09
     owner: O
     week: 1
     depends: M-05, U-05
@@ -131,7 +117,6 @@ tasks:
 
   # ───────────── HAFTA 2 ─────────────
   - id: M-07
-    date: 2026-12-10
     owner: M
     week: 2
     title: Öğretmen eğitimi (tohum 42, domain bölmesi)
@@ -139,7 +124,6 @@ tasks:
     body: "`python scripts/train.py --model teacher --seed 42`. Eğitim süresini ve öğrenme eğrisini (history) not et. runs/ klasörünü Drive'a kopyala."
     done: ["runs/teacher_domain_L256_s42/result.json Drive'da", "val makro-F1 issue'da"]
   - id: U-07
-    date: 2026-12-10
     owner: U
     week: 2
     title: Damıtmasız öğrenci, 3 tohum
@@ -147,7 +131,6 @@ tasks:
     body: "`--model student --seed {42,123,2026}`. Bu, damıtmanın karşılaştırılacağı asıl baseline."
     done: ["3 result.json Drive'da", "val ortalama ± std issue'da"]
   - id: M-08
-    date: 2026-12-11
     owner: M
     week: 2
     depends: M-07
@@ -155,7 +138,6 @@ tasks:
     body: Tohum 123 ve 2026. Öğrenciler hangi öğretmenden damıtılacak? Karar - tohum 42 öğretmeni (raporda belirt).
     done: ["3 öğretmen koşusu Drive'da"]
   - id: U-08
-    date: 2026-12-11
     owner: U
     week: 2
     depends: M-07
@@ -163,7 +145,6 @@ tasks:
     body: "`--model student --distill runs/teacher_domain_L256_s42/best.pt --T {1,2} --alpha 0.5 --seed 42`. Yalnızca DOĞRULAMA skorlarıyla karşılaştır."
     done: ["2 koşu Drive'da"]
   - id: M-09
-    date: 2026-12-12
     owner: M
     week: 2
     depends: M-07
@@ -171,7 +152,6 @@ tasks:
     body: "Öğretmeni `--split-file data/processed/split_random.parquet` ile eğit (tohum 42). Rastgele bölmenin val skorunun domain bölmesine göre ne kadar şiştiğini tabloya yaz."
     done: ["results/tables/e3_split_protocol.csv repoda"]
   - id: U-09
-    date: 2026-12-12
     owner: U
     week: 2
     depends: U-08
@@ -179,7 +159,6 @@ tasks:
     body: T=4 koşusu; T ∈ {1,2,4} arasından en iyiyi VAL makro-F1'e göre seç, configs/best_distill.yaml olarak kaydet.
     done: ["results/tables/e2_distill_grid_val.csv repoda", "configs/best_distill.yaml repoda"]
   - id: M-10
-    date: 2026-12-13
     owner: M
     week: 2
     depends: M-07
@@ -187,7 +166,6 @@ tasks:
     body: Öğretmeni `--max-len 128` ile eğit; kesilme oranı (CharVocab.truncation_rate) ve val farkı.
     done: ["results/tables/e4_maxlen.csv repoda"]
   - id: U-10
-    date: 2026-12-13
     owner: U
     week: 2
     depends: U-09
@@ -195,14 +173,12 @@ tasks:
     body: best_distill ayarıyla tohum 42, 123, 2026.
     done: ["3 koşu Drive'da", "Damıtılmış vs damıtmasız val tablosu issue'da"]
   - id: M-11
-    date: 2026-12-14
     owner: M
     week: 2
     title: "E6 hazırlık: ikinci veri seti (PhreshPhish)"
     body: Hugging Face veri kartından LİSANSI kontrol et. URL + etiket sütunlarını çıkar, aynı clean_dataframe ile temizle, PhiUSIIL eğitimiyle çakışan domain'leri at (sızıntı!), tek bir test.parquet olarak kaydet (etiket 1 = kimlik avı). Lisans uygun değilse alternatif öner.
     done: ["data/processed/cross_test.parquet Drive'da", "Lisans ve satır sayısı issue'da"]
   - id: U-11
-    date: 2026-12-14
     owner: U
     week: 2
     depends: U-10
@@ -210,7 +186,6 @@ tasks:
     body: "`python scripts/measure_efficiency.py --runs <öğretmen> <damıtmasız> <damıtılmış>` AYNI makinede (Colab CPU). Parametre, MB, ms/URL."
     done: ["results/tables/efficiency.csv repoda"]
   - id: M-12
-    date: 2026-12-15
     owner: M
     week: 2
     title: Şekil scripti
@@ -218,7 +193,6 @@ tasks:
     body: result.json'lardan öğrenme eğrileri; test sonrası kullanılacak karmaşıklık matrisi ve PR eğrisi fonksiyonları (önce val üzerinde dene).
     done: ["results/figures/ altında val şekilleri"]
   - id: U-12
-    date: 2026-12-15
     owner: U
     week: 2
     title: Layer Integrated Gradients
@@ -226,7 +200,6 @@ tasks:
     body: Captum LayerIntegratedGradients, embedding katmanı, PAD baseline. 5 val örneğinde dene.
     done: ["char_attributions_ig çalışıyor, örnek çıktı issue'da"]
   - id: O-03
-    date: 2026-12-16
     owner: O
     week: 2
     title: "Toplantı: CONFIG DONDURMA"
@@ -235,7 +208,6 @@ tasks:
 
   # ───────────── HAFTA 3 ─────────────
   - id: O-04
-    date: null   # sabit tarih yok: O-03 (config dondurma) sonrası, ikimiz birlikte
     owner: O
     week: 3
     depends: O-03
@@ -243,7 +215,6 @@ tasks:
     body: "Birlikte, aynı anda: `python scripts/evaluate_test.py --runs $(cat docs/final_runs.txt) --i-understand-test-is-final`. Baseline'lar için `run_baseline.py --split test`. E6 için `--split-file cross_test.parquet`. Sonuçlara bakıp HİÇBİR ayar değiştirilmez."
     done: ["results/tables/test_final.csv ve test_cross.csv repoda"]
   - id: U-13
-    date: 2026-12-18
     owner: U
     week: 3
     title: 1B Grad-CAM
@@ -251,7 +222,6 @@ tasks:
     body: last_conv_layers üzerinde hook'larla 1B Grad-CAM; IG ile aynı örneklerde karşılaştır.
     done: ["grad_cam_1d çalışıyor"]
   - id: M-13
-    date: 2026-12-18
     owner: M
     week: 3
     depends: O-04
@@ -259,7 +229,6 @@ tasks:
     body: test_final.csv'den ortalama ± std tablolar (metrics.mean_std_table), karmaşıklık matrisleri ve PR eğrileri.
     done: ["results/tables/e1_main.csv", "results/figures/ test şekilleri"]
   - id: U-14
-    date: 2026-12-19
     owner: U
     week: 3
     depends: U-13
@@ -267,7 +236,6 @@ tasks:
     body: render_html (alan adı maskeli). Doğru/yanlış, kısa/uzun URL'lerden 8 örnek; öğretmen ve öğrenci aynı yere mi bakıyor? "https", "www", uzunluk gibi kısa yollara dayanıyor mu?
     done: ["results/figures/xai_*.html|png", "5 maddelik bulgu issue'da"]
   - id: M-14
-    date: 2026-12-19
     owner: M
     week: 3
     depends: O-04
@@ -275,14 +243,12 @@ tasks:
     body: Damıtılmış öğrencinin FN ve FP'lerinden 20'şer örnek (maskeli). Ortak örüntüler (URL kısaltıcılar, barındırma servisleri, uzun sorgular).
     done: ["results/tables/error_analysis.csv", "Örüntüler issue'da"]
   - id: O-05
-    date: 2026-12-20
     owner: O
     week: 3
     title: Sonuçları topla, README güncelle
     body: README'ye sonuç tablosu ve tekrar üretim komutları. Hangi şekil rapora, hangisi sunuma?
     done: ["README Sonuçlar bölümü dolu"]
   - id: M-15
-    date: 2026-12-21
     owner: M
     week: 3
     title: "Rapor 1: giriş, veri, yöntem, deney düzeni"
@@ -290,7 +256,6 @@ tasks:
     body: Problem, literatür, veri ve temizlik sayıları, eTLD+1 bölme gerekçesi, mimariler, eğitim ayarları, deney listesi.
     done: ["Taslak ortak belgede"]
   - id: U-15
-    date: 2026-12-21
     owner: U
     week: 3
     title: "Rapor 2: sonuçlar, damıtma, XAI, verimlilik"
@@ -298,14 +263,12 @@ tasks:
     body: E1–E6 sonuçları ve yorumları, T² açıklaması, XAI bulguları, verimlilik dengesi.
     done: ["Taslak ortak belgede"]
   - id: O-06
-    date: 2026-12-22
     owner: O
     week: 3
     title: "Rapor 3: sınırlılıklar, sonuç, YZ beyanı"
     body: Dürüst raporlama (%15) - tutmayan hedefler, tavan etkisi, zamansal genelleme yok, toplama yanlılığı. PR'lardaki YZ notlarından beyan bölümü.
     done: ["Bölümler yazıldı"]
   - id: O-07
-    date: 2026-12-23
     owner: O
     week: 3
     title: Raporu birleştir ve çapraz oku
@@ -314,30 +277,26 @@ tasks:
 
   # ───────────── HAFTA 4 ─────────────
   - id: O-08
-    date: 2026-12-24
     owner: O
     week: 4
     title: Sunum slaytları (10 dk)
     body: Mehmet 1–5 (problem, veri, sızıntısız bölme, baseline, öğretmen), Utku 6–10 (damıtma, verimlilik, XAI, sınırlılıklar, sonuç).
     done: ["Slaytlar hazır"]
   - id: O-09
-    date: 2026-12-26
     owner: O
     week: 4
     title: "Kod dondurma ve v1.0"
     body: Temiz klondan README'deki komutlarla tekrar üretim denemesi, gereksiz dosyaları sil, `git tag v1.0`.
     done: ["v1.0 etiketi", "Temiz klonda testler yeşil"]
   - id: O-10
-    date: 2026-12-27
     owner: O
     week: 4
     title: Sunum provası
     body: Süre tut (10 dk), olası soruları birbirinize sorun - neden eTLD+1? T² neden? Damıtma neden işe yaradı/yaramadı? Her biri diğerinin kısmını da anlatabilmeli.
     done: ["İki prova yapıldı"]
   - id: O-11
-    date: 2026-12-28
     owner: O
     week: 4
     title: Teslim
-    body: Rapor PDF + GitHub bağlantısı + slaytlar LMS'e. 29–31 Aralık tampon.
+    body: Rapor PDF + GitHub bağlantısı + slaytlar LMS'e. Son günlere tampon bırak.
     done: ["LMS'e yüklendi"]
