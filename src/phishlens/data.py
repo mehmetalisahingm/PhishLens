@@ -6,6 +6,7 @@ SORUMLU: Mehmet - M-02, M-03, M-04
 from __future__ import annotations
 
 import ipaddress
+import re
 from urllib.parse import urlsplit, urlunsplit
 
 import numpy as np
@@ -172,6 +173,39 @@ def registered_domain(url: str) -> str:
 
     except ValueError:
         return ""
+
+
+# =====================================================
+# E6: URL NORMALIZASYONU (kisa yol azaltma)
+# =====================================================
+
+NORMALIZE_LEVELS = ("none", "basic", "host")
+_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*://")
+
+
+def normalize_url(url: str, level: str = "basic") -> str:
+    """URL'nin bicimsel kisa yollarini (sema, 'www.', sondaki '/') siler.
+
+    none : degistirmez.
+    basic: 'https://www.a.com/x/' -> 'a.com/x'
+    host : yalnizca alan adi (yol, sorgu, parca atilir): 'https://www.a.com/x?y' -> 'a.com'
+    """
+    if level not in NORMALIZE_LEVELS:
+        raise ValueError(f"Bilinmeyen normalizasyon seviyesi: {level}")
+    url = str(url)
+    if level == "none":
+        return url
+    url = _SCHEME.sub("", url.strip())
+    if url.lower().startswith("www."):
+        url = url[4:]
+    if level == "host":
+        return re.split(r"[/?#]", url, maxsplit=1)[0]
+    return url.rstrip("/")
+
+
+def normalize_series(urls, level: str = "basic"):
+    """pandas.Series / liste icin normalize_url."""
+    return [normalize_url(u, level) for u in urls]
 
 
 # =====================================================

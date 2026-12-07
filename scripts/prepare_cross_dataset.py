@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from phishlens.data import clean_dataframe, registered_domain  # noqa: E402
@@ -93,6 +96,70 @@ def sha256(path: Path):
     return h.hexdigest()
 
 
+HF = "https://huggingface.co"
+
+
+def _get_json(url):
+    with urlopen(Request(url, headers={"User-Agent": "phishlens-research"}), timeout=60) as r:
+        return json.loads(r.read())
+
+
+def resolve_revision(revision):
+    sha = _get_json(f"{HF}/api/datasets/{REPO}/revision/{revision}").get("sha")
+    if not sha:
+        raise RuntimeError("Could not resolve source revision.")
+    return sha
+
+
+def list_test_shards(sha):
+    tree = _get_json(f"{HF}/api/datasets/{REPO}/tree/{sha}/data")
+    names = sorted(i["path"] for i in tree
+                   if i["type"] == "file" and i["path"].startswith("data/test-"))
+    if not names:
+        raise RuntimeError("No test shards found.")
+    return names
+
+
+class RangeFile(io.RawIOBase):
+    """Read-only file over HTTP Range requests; counts the bytes actually fetched."""
+
+    def __init__(self, url):
+        self.url, self.pos, self.fetched = url, 0, 0
+        with urlopen(self._request("bytes=0-0"), timeout=60) as r:
+            self.size = int(r.headers["Content-Range"].split("/")[1])
+
+    def _request(self, byte_range):
+        return Request(self.url, headers={"Range": byte_range, "User-Agent": "phishlens-research"})
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, offset, whence=0):
+        self.pos = (offset, self.pos + offset, self.size + offset)[whence]
+        return self.pos
+
+    def read(self, n=-1):
+        n = self.size - self.pos if n < 0 else min(n, self.size - self.pos)
+        if n <= 0:
+            return b""
+        with urlopen(self._request(f"bytes={self.pos}-{self.pos + n - 1}"), timeout=120) as r:
+            data = r.read()
+        self.pos += len(data)
+        self.fetched += len(data)
+        return data
+
+    def readinto(self, buf):
+        data = self.read(len(buf))
+        buf[:len(data)] = data
+        return len(data)
+
+
 def load_source(revision, inputs):
     if inputs:
         frames = [pd.read_parquet(p, columns=["url", "label"]) for p in inputs]
@@ -100,19 +167,19 @@ def load_source(revision, inputs):
             "mode": "local parquet", "requested_revision": revision,
             "files": [{"name": Path(p).name, "sha256": sha256(Path(p))} for p in inputs],
         }
-    from datasets import load_dataset
-    from huggingface_hub import HfApi
-
-    sha = HfApi().dataset_info(REPO, revision=revision).sha
-    if not sha:
-        raise RuntimeError("Could not resolve source revision.")
-    # Column projection avoids loading the large HTML payload; no webpage visits.
-    rows = load_dataset(REPO, revision=sha, split="test", streaming=True,
-                        columns=["url", "label"])
-    raw = pd.DataFrame.from_records(iter(rows), columns=["url", "label"])
+    sha = resolve_revision(revision)
+    # Shards are ~9 GB in total because of the HTML column. HTTP range reads fetch only the
+    # url/label column chunks (~5 MB) plus each footer; no webpage is ever visited.
+    frames, files = [], []
+    for name in list_test_shards(sha):
+        f = RangeFile(f"https://huggingface.co/datasets/{REPO}/resolve/{sha}/{name}")
+        frames.append(pq.ParquetFile(f).read(columns=["url", "label"]).to_pandas())
+        files.append({"name": name, "bytes": f.size, "bytes_fetched": f.fetched})
+    raw = pd.concat(frames, ignore_index=True)
     if revision == RELEASE and len(raw) != 168060:
         raise RuntimeError(f"Unexpected v1.0.1 test row count: {len(raw)}")
-    return raw, {"mode": "official test split", "revision": sha, "requested_revision": revision}
+    return raw, {"mode": "official test split (column range reads)", "revision": sha,
+                 "requested_revision": revision, "files": files}
 
 
 def main():

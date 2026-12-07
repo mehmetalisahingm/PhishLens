@@ -1,0 +1,151 @@
+{
+  "raw_rows": 168060,
+  "missing_url_or_label": 0,
+  "raw_class_counts": {
+    "0": 91260,
+    "1": 76800
+  },
+  "clean_rows": 168056,
+  "clean_class_counts": {
+    "0": 91260,
+    "1": 76796
+  },
+  "invalid_url_or_domain_removed": 0,
+  "overlap_domain_rows": 45295,
+  "overlap_exact_url_rows": 2,
+  "overlap_removed_union": 45295,
+  "overlap_removed_by_class": {
+    "0": 14930,
+    "1": 30365
+  },
+  "final_rows": 122761,
+  "final_class_counts": {
+    "0": 76330,
+    "1": 46431
+  },
+  "final_unique_domains": 60197,
+  "remaining_primary_train_val_domain_overlap": 0,
+  "remaining_primary_train_val_url_overlap": 0,
+  "dataset": "phreshphish/phreshphish",
+  "license": "CC BY 4.0; anti-phishing research",
+  "source": {
+    "mode": "official test split (column range reads)",
+    "revision": "eca603e0ecd4f698f8d4d226c088659e72681239",
+    "requested_revision": "v1.0.1",
+    "files": [
+      {
+        "name": "data/test-000.parquet",
+        "bytes": 55340975,
+        "bytes_fetched": 99974
+      },
+      {
+        "name": "data/test-001.parquet",
+        "bytes": 349640343,
+        "bytes_fetched": 228937
+      },
+      {
+        "name": "data/test-002.parquet",
+        "bytes": 309443239,
+        "bytes_fetched": 238412
+      },
+      {
+        "name": "data/test-003.parquet",
+        "bytes": 371223967,
+        "bytes_fetched": 271288
+      },
+      {
+        "name": "data/test-004.parquet",
+        "bytes": 378348158,
+        "bytes_fetched": 277127
+      },
+      {
+        "name": "data/test-005.parquet",
+        "bytes": 401642506,
+        "bytes_fetched": 299576
+      },
+      {
+        "name": "data/test-006.parquet",
+        "bytes": 421478326,
+        "bytes_fetched": 315262
+      },
+      {
+        "name": "data/test-007.parquet",
+        "bytes": 454488388,
+        "bytes_fetched": 325222
+      },
+      {
+        "name": "data/test-008.parquet",
+        "bytes": 456990152,
+        "bytes_fetched": 333091
+      },
+      {
+        "name": "data/test-009.parquet",
+        "bytes": 483918414,
+        "bytes_fetched": 337165
+      },
+      {
+        "name": "data/test-010.parquet",
+        "bytes": 530323891,
+        "bytes_fetched": 346311
+      },
+      {
+        "name": "data/test-011.parquet",
+        "bytes": 500273254,
+        "bytes_fetched": 348241
+      },
+      {
+        "name": "data/test-012.parquet",
+        "bytes": 524605977,
+        "bytes_fetched": 347839
+      },
+      {
+        "name": "data/test-013.parquet",
+        "bytes": 497270955,
+        "bytes_fetched": 350170
+      },
+      {
+        "name": "data/test-014.parquet",
+        "bytes": 478593835,
+        "bytes_fetched": 353507
+      },
+      {
+        "name": "data/test-015.parquet",
+        "bytes": 502425981,
+        "bytes_fetched": 354841
+      },
+      {
+        "name": "data/test-016.parquet",
+        "bytes": 523758907,
+        "bytes_fetched": 362317
+      },
+      {
+        "name": "data/test-017.parquet",
+        "bytes": 516672678,
+        "bytes_fetched": 358291
+      },
+      {
+        "name": "data/test-018.parquet",
+        "bytes": 567766583,
+        "bytes_fetched": 355967
+      },
+      {
+        "name": "data/test-019.parquet",
+        "bytes": 504129805,
+        "bytes_fetched": 358229
+      },
+      {
+        "name": "data/test-020.parquet",
+        "bytes": 347423824,
+        "bytes_fetched": 262397
+      }
+    ]
+  },
+  "source_split": "test",
+  "primary_sha256": "0ea17acda81ead1125bb041fe564bcc627bfae5e7ef1aacb4c7be82ab83cb493",
+  "output_sha256": "2b380c5c5b0d11c3435a2b1db4cb26943eedc0165f9a36ad4e888d6f78761c59",
+  "label_mapping": {
+    "benign": 0,
+    "phish": 1
+  },
+  "protocol": "No training, prediction or threshold tuning on this dataset."
+}
