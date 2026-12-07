@@ -1,0 +1,13 @@
+test,model,n,flip_rate,mean_p_phish_before,mean_p_phish_after
+meşru: 'www.' kaldır,öğretmen,20229,0.997,0.0039,0.9886
+meşru: 'www.' kaldır,öğrenci,20229,0.9976,0.0025,0.9937
+kimlik avı: 'www.' ekle,öğretmen,7806,0.0119,0.9999,0.9871
+kimlik avı: 'www.' ekle,öğrenci,7806,0.0122,0.9999,0.9872
+kimlik avı: http -> https,öğretmen,9316,0.6301,1.0,0.3825
+kimlik avı: http -> https,öğrenci,9316,0.614,1.0,0.3916
+meşru: https -> http,öğretmen,20229,1.0,0.0039,1.0
+meşru: https -> http,öğrenci,20229,0.9999,0.0025,1.0
+meşru: sona '/' ekle,öğretmen,20229,1.0,0.0039,0.9924
+meşru: sona '/' ekle,öğrenci,20229,0.9999,0.0025,1.0
+meşru: sona '/index.html' ekle,öğretmen,20229,1.0,0.0039,0.9963
+meşru: sona '/index.html' ekle,öğrenci,20229,0.998,0.0025,0.9945

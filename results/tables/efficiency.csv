@@ -1,0 +1,4 @@
+run,params,size_mb,cpu_ms_per_url,cpu
+teacher_domain_L256_s42,114306,0.4465,0.5024,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+student_domain_L256_s42,12034,0.0491,0.0972,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+distilled_domain_L256_s42_T1_a0.5,12034,0.0491,0.0969,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
