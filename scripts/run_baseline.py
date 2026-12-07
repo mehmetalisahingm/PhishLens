@@ -17,6 +17,7 @@ from phishlens.baseline import (
     tfidf_logreg,
 )
 
+from phishlens.data import NORMALIZE_LEVELS, normalize_series
 from phishlens.metrics import classification_report_dict
 from phishlens.utils import load_config
 
@@ -41,6 +42,19 @@ def main():
         choices=["val", "test"]
     )
 
+    ap.add_argument(
+        "--normalize",
+        default="none",
+        choices=NORMALIZE_LEVELS,
+        help="URL kisa yol azaltma: none | basic | host"
+    )
+
+    ap.add_argument(
+        "--cross-file",
+        default=None,
+        help="E6: bagimsiz veri seti (ornek: data/processed/cross_test.parquet)"
+    )
+
     a = ap.parse_args()
 
     cfg = load_config(a.config)
@@ -50,6 +64,7 @@ def main():
     )
 
     df = pd.read_parquet(split_file)
+    df["url"] = normalize_series(df["url"], a.normalize)
 
     # Veri kumelerini ayir
     tr = df[df["split"] == "train"]
@@ -89,6 +104,23 @@ def main():
         probabilities
     )
 
+    # E6: bagimsiz veri setinde degerlendirme (model secimi yalniz val ile yapildi)
+    if a.cross_file:
+        cross = pd.read_parquet(a.cross_file)
+        cross["url"] = normalize_series(cross["url"], a.normalize)
+        res["cross"] = {
+            "file": Path(a.cross_file).name,
+            "n": len(cross),
+            "majority": classification_report_dict(
+                cross.label,
+                majority_baseline(tr.label, len(cross))
+            ),
+            "tfidf_lr": classification_report_dict(
+                cross.label,
+                pipe.predict_proba(cross.url)[:, 1]
+            ),
+        }
+
     # Secilen hiperparametreleri kaydet
     res["tfidf_lr"]["best_c"] = float(
         pipe.named_steps["logreg"].C
@@ -101,9 +133,10 @@ def main():
 
     # Sonuclari kaydet
     name = Path(split_file).stem
+    tag = "" if a.normalize == "none" else f"_norm-{a.normalize}"
 
     out = Path(
-        f"results/tables/baseline_{name}_{a.split}.json"
+        f"results/tables/baseline_{name}{tag}_{a.split}.json"
     )
 
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -119,6 +152,9 @@ def main():
     print("=" * 55)
 
     for k, v in res.items():
+
+        if k == "cross":
+            continue
 
         print(f"\nModel: {k}")
         print(f"Accuracy:    {v['accuracy']:.4f}")
