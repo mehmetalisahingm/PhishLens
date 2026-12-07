@@ -1,0 +1,102 @@
+# Rapor 3: Sınırlılıklar, sonuç, yapay zekâ beyanı (O-06 taslağı)
+
+> **Durum:** Taslak (ortak bölüm; ikimiz de okuyup düzelteceğiz). Sayılar doğrulama kümesindendir;
+> test sonuçlarına bağlı cümleler `[TEST]` ile işaretlidir ve 17 Aralık'tan (O-04) sonra doldurulacaktır.
+
+## 5. Sınırlılıklar
+
+### 5.1 Tutmayan hedefler
+
+- **Damıtma beklenen iyileşmeyi sağlamadı.** Proje önerisinde damıtılmış öğrencinin damıtmasız öğrenciyi
+  geçmesi bekleniyordu. Üç tohumda iki öğrencinin doğrulama makro-F1'i aynıdır (0.99748); tohum başına
+  farklar +0.00015, −0.00015 ve 0.00000'dır. Yalnızca PR-AUC'de küçük ama tutarlı bir fark vardır
+  (+0.00013 ± 0.00005). `[TEST]`
+- **Sıcaklık seçimi anlamlı değildir.** T ∈ {1, 2, 4} arasındaki fark (en fazla 0.00009) tohum gürültüsünün
+  altındadır. T = 1, önceden belirlenen "en yüksek doğrulama makro-F1'i" kuralıyla seçildi; bu seçimin
+  farklı bir tohumda değişmesi muhtemeldir.
+- **Tek tohumlu sonuçlar yanıltabilir.** Izgaradaki tek tohumlu +0.00015 kazanç, üç tohumla bakıldığında
+  ortadan kalktı. E3 ve E4 tek tohumla koşulduğundan bu deneylerin sonuçları aynı ihtiyatla okunmalıdır.
+
+### 5.2 Tavan etkisi ve biçim kısa yolu
+
+PhiUSIIL'in alan adı bölmesinde problem neredeyse çözülmüş durumdadır: tek satırlık bir biçim kuralı
+(meşru = `https://www.` ile başlar, yolu yoktur) tüm veride %99,74 doğruluk verir; TF-IDF + lojistik
+regresyon doğrulamada 0.9963 makro-F1'e ulaşır. Bu nedenle modeller arasındaki farklar (≤ 0.0015)
+istatistiksel olarak ayırt edilmesi güç bir aralıkta kalır.
+
+Açıklanabilirlik analizi (Bölüm 4.5), öğrenilen modellerin de bu kurala dayandığını doğrudan gösterir:
+meşru bir URL'nin alan adına dokunmadan `www.` silmek, `https`'i `http` yapmak ya da sona `/` eklemek
+öğretmen ve öğrencinin kararını %99,7–100 oranında kimlik avına çevirir. Kaçırılan 82 kimlik avının
+82'si meşru URL'lerle aynı biçimdedir. Dolayısıyla raporlanan yüksek skorlar "kimlik avı tespiti"nden
+çok "veri setindeki iki sınıfın biçim farkını tespit" başarısıdır. Gerçek dünyada `http` kullanan,
+`www` içermeyen ya da yollu meşru URL'lerin yüksek oranda yanlış alarm üretmesi beklenir.
+
+### 5.3 Toplama yanlılığı
+
+Meşru URL'lerin tamamının ana sayfa biçiminde olması, meşru örneklerin popüler alan adlarının ana
+sayfalarından, kimlik avı örneklerinin ise kimlik avı akışlarından (tam URL olarak) toplandığını
+düşündürmektedir. İki sınıfın farklı kaynaklardan ve farklı biçimlerde toplanması, modelin sınıfı değil
+kaynağı öğrenmesine yol açar. Bu yanlılık eğitim, doğrulama ve test kümelerinin hepsinde aynı olduğundan
+alan adı bölmesi onu gideremez; yalnızca farklı bir veri setiyle (E6) ölçülebilir. `[TEST: E6 sonucu]`
+
+### 5.4 Zamansal genelleme
+
+Veri setinde toplama zamanı bilgisi kullanılmadı ve bölme zamana göre yapılmadı. Kimlik avı alan adları
+ve URL kalıpları hızla değiştiği için, modelin gelecekte toplanan URL'lerdeki başarısı bilinmemektedir.
+Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zaman dilimlerine genellemeyi ölçmez.
+
+### 5.5 Deney tasarımı
+
+- Bütün öğrenciler tek bir öğretmenden (tohum 42) damıtıldı; öğretmen tohumunun damıtmaya etkisi
+  incelenmedi.
+- α yalnızca {0, 0.5} için denendi; α'nın tam bir taraması yapılmadı.
+- Karar eşiği 0.5'te sabit tutuldu; eşik ayarı (ör. FPR hedefine göre) yapılmadı.
+- Verimlilik tek bir dizüstü bilgisayarda (Intel Core i7-13700H) ölçüldü. Mutlak süreler makinenin anlık
+  durumuna bağlıdır (ilk ölçüm ~7 kat yavaştı); yalnızca öğretmen/öğrenci oranı (~5 kat) güvenilirdir.
+  Mobil ya da tarayıcı içi gerçek dağıtım ölçülmedi.
+
+### 5.6 Açıklanabilirlik yöntemlerinin sınırlılıkları
+
+- Integrated Gradients sonuçları baseline seçimine bağlıdır; tamamen PAD dizisi kullanıldı, başka
+  baseline'lar denenmedi.
+- Grad-CAM, global max pooling nedeniyle çok seyrek haritalar üretir (kimlik avında karakterlerin
+  ~%8'i); IG ile Spearman uyumu orta düzeydedir (0.35–0.38).
+- Kısa yol testindeki değiştirilmiş URL'ler gerçekte var olmayabilir; test, modelin biçime duyarlılığını
+  ölçer, değiştirilmiş URL'lerin gerçek etiketini değil.
+
+### 5.7 Etik
+
+Hiçbir kimlik avı URL'sine ağ isteği gönderilmedi; bütün analizler dize üzerinde yapıldı. Rapordaki ve
+sunumdaki örneklerde alan adları, yoldaki e-postalar ve gömülü adresler maskelendi. Model bir araştırma
+prototipidir; Bölüm 5.2'deki kısa yol nedeniyle tek başına bir güvenlik kararında kullanılmamalıdır.
+
+## 6. Sonuç
+
+- Alan adı bazlı sızıntısız bölmede karakter tabanlı CNN'ler doğrulama makro-F1'inde ~0.9975'e ulaştı;
+  TF-IDF + LR'yi yalnızca ~0.001 geçtiler. `[TEST]`
+- 12 bin parametreli öğrenci, 114 bin parametreli öğretmenle neredeyse aynı başarıyı (fark ~0.0001)
+  9,5 kat daha küçük ve ~5 kat daha hızlı bir modelle sağlıyor. Pratik açıdan küçük model yeterlidir.
+- Bilgi damıtma bu veri setinde makro-F1'i iyileştirmedi; nedeni tavan etkisidir: öğrencinin kapatacağı
+  bir açık yoktur.
+- Açıklanabilirlik analizi, iki modelin de URL biçimine dayandığını ve bütün hataların bu kısa yoldan
+  geldiğini gösterdi. Bu bulgu, yüksek skorların veri toplama biçimini yansıttığını ortaya koyuyor.
+- `[TEST: E6]` İkinci veri setindeki sonuç, bu kısa yolun gerçek genellemeyi ne ölçüde bozduğunu gösterecek.
+- **Gelecek çalışma:** biçim dengelenmiş bir veri seti (meşru URL'lerde yol ve `http` örnekleri), zamana
+  göre bölme, damıtmanın daha zor bir veri setinde ya da daha büyük bir öğretmen–öğrenci açığında denenmesi.
+
+## 7. Yapay zekâ kullanım beyanı
+
+Bu projede iki üye de üretken yapay zekâ araçları kullandı. Kullanım her PR'ın "Yapay zekâ kullanımı"
+bölümünde kayıt altına alındı; aşağıdaki tablo bu kayıtların özetidir.
+
+| Üye | Araç | Kullanıldığı işler (PR) |
+|---|---|---|
+| Utku | Claude Code (Anthropic) | Görev planı ve issue'lar (PR 58); kod ve testler: `CharVocab`, `StudentCNN`, `URLDataset`, eğitim döngüsü, damıtma kaybı, Integrated Gradients, Grad-CAM, `render_html` (PR 59–61, 63, 64, 68–70); deney koşuları, özet betikleri ve tablolar (PR 67, 71–74); XAI vaka çalışması betiği (PR 74); rapor taslakları (U-15, O-06) ve PR açıklamaları |
+| Mehmet | ChatGPT (OpenAI) | EDA notebook'u (PR 62); veri temizliği, sızıntısız bölme, baseline ve TeacherCNN için kod önerileri ve hata düzeltmeleri (PR 65); eğitim döngüsünün tamamlanması (PR 66); ikinci veri setinin hazırlanması ve sentetik testler (PR 76) |
+
+**Sorumluluk.** Yapay zekânın ürettiği her kod parçası PR ile diğer üyenin incelemesinden geçti ve
+`tests/` altındaki kabul testleriyle doğrulandı. Bütün sayılar gerçek koşulardan (`runs/*/result.json`)
+ve `results/tables/` altındaki tablolardan alındı; yapay zekâ sayı üretmedi, yalnızca koşuları çalıştırdı
+ve özetledi. Deney tasarımı (bölme yöntemi, tohumlar, test kümesinin tek kullanımı) proje önerisinde
+önceden belirlendi. Her üye kendi bölümündeki kodu ve sonuçları sunumda açıklayabilecek düzeyde
+inceledi. `[Utku ve Mehmet bu son cümleyi okuyup onaylamalı.]`
