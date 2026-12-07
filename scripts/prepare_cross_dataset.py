@@ -97,7 +97,7 @@ def load_source(revision, inputs):
     if inputs:
         frames = [pd.read_parquet(p, columns=["url", "label"]) for p in inputs]
         return pd.concat(frames, ignore_index=True), {
-            "mode": "local parquet", "revision": revision,
+            "mode": "local parquet", "requested_revision": revision,
             "files": [{"name": Path(p).name, "sha256": sha256(Path(p))} for p in inputs],
         }
     from datasets import load_dataset
@@ -109,7 +109,7 @@ def load_source(revision, inputs):
     # Column projection avoids loading the large HTML payload; no webpage visits.
     rows = load_dataset(REPO, revision=sha, split="test", streaming=True,
                         columns=["url", "label"])
-    raw = pd.DataFrame.from_records(rows, columns=["url", "label"])
+    raw = pd.DataFrame.from_records(iter(rows), columns=["url", "label"])
     if revision == RELEASE and len(raw) != 168060:
         raise RuntimeError(f"Unexpected v1.0.1 test row count: {len(raw)}")
     return raw, {"mode": "official test split", "revision": sha, "requested_revision": revision}
