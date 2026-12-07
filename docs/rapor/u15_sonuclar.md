@@ -14,9 +14,12 @@ ortalama ± standart sapma (ddof = 1). Etiket: 1 = kimlik avı, 0 = meşru.
 |---|---|---|---|---|---|
 | Çoğunluk sınıfı | – | 0.3656 | 0.0000 | 0.0000 | 0.4237 |
 | TF-IDF + lojistik regresyon (C = 10) | – | 0.9963 | 0.9915 | 0.0000 | 0.9984 |
-| Öğretmen CNN (tohum 42) | 114.306 | 0.9976 | `[M-08: 3 tohum]` | | |
+| Öğretmen CNN | 114.306 | 0.99757 ± 0.00005 | `[M-08 result.json]` | | |
 | Öğrenci CNN, damıtmasız | 12.034 | 0.99748 ± 0.00009 | 0.99431 ± 0.00014 | 0.00008 ± 0.00008 | 0.99844 ± 0.00006 |
 | Öğrenci CNN, damıtılmış (T = 1, α = 0.5) | 12.034 | 0.99748 ± 0.00006 | 0.99428 ± 0.00020 | 0.00007 ± 0.00006 | 0.99858 ± 0.00001 |
+
+Öğretmen makro-F1'i tohum başına 0.99761 / 0.99758 / 0.99752 (42 / 123 / 2026; M-08). Damıtmada
+yalnızca tohum 42 öğretmeni kullanıldı.
 
 `[TEST]` Aynı tablo test kümesi için (`results/tables/test_final.csv`, M-13).
 
