@@ -79,3 +79,18 @@ def test_random_split_leaks_domains():
     out = random_split(synthetic())
     out["domain"] = out.url.map(registered_domain)
     assert sum(domain_overlap(out).values()) > 0   # E3'ün göstereceği şey
+
+
+def test_normalize_url_levels():
+    from phishlens.data import normalize_url
+
+    u = "https://www.example.com/a/b/?q=1"
+    assert normalize_url(u, "none") == u
+    assert normalize_url(u, "basic") == "example.com/a/b/?q=1"
+    assert normalize_url(u, "host") == "example.com"
+    # şema, www. ve sondaki / farkı kalkmalı
+    forms = ["https://www.a.com/", "http://a.com", "a.com/", "https://a.com"]
+    assert {normalize_url(f, "basic") for f in forms} == {"a.com"}
+    assert normalize_url("http://a.com:8080/x", "host") == "a.com:8080"
+    with pytest.raises(ValueError):
+        normalize_url("a.com", "bogus")

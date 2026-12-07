@@ -19,6 +19,7 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from phishlens.data import NORMALIZE_LEVELS, normalize_series  # noqa: E402
 from phishlens.distill import make_distill_loss  # noqa: E402
 from phishlens.metrics import classification_report_dict  # noqa: E402
 from phishlens.models import build_model  # noqa: E402
@@ -38,9 +39,13 @@ def main():
     ap.add_argument("--T", type=float, default=None)
     ap.add_argument("--alpha", type=float, default=None)
     ap.add_argument("--name", default=None)
+    ap.add_argument("--normalize", choices=NORMALIZE_LEVELS, default=None,
+                    help="URL kısa yol azaltma: none | basic (şema, www., sondaki /) | host (yalnızca alan adı)")
     a = ap.parse_args()
 
     cfg = load_config(a.config)
+    if a.normalize: cfg["data"]["normalize"] = a.normalize
+    norm = cfg["data"].get("normalize", "none")
     if a.max_len: cfg["data"]["max_len"] = a.max_len
     if a.split_file: cfg["data"]["split_file"] = a.split_file
     if a.T is not None: cfg["distill"]["temperature"] = a.T
@@ -52,9 +57,11 @@ def main():
     kind = "distilled" if a.distill else a.model
     name = a.name or f"{kind}_{split_tag}_L{cfg['data']['max_len']}_s{a.seed}"
     if a.distill: name += f"_T{cfg['distill']['temperature']:g}_a{cfg['distill']['alpha']:g}"
+    if norm != "none" and not a.name: name += f"_norm-{norm}"
     run = Path("runs") / name; run.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_parquet(cfg["data"]["split_file"])
+    df["url"] = normalize_series(df.url, norm)
     tr, va = df[df.split == "train"], df[df.split == "val"]
     vocab = CharVocab(cfg["data"]["max_len"]).fit(tr.url)      # yalnızca eğitimden!
     vocab.save(run / "vocab.json")

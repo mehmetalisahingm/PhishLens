@@ -1,0 +1,42 @@
+{
+  "task": "M-08",
+  "description": "Öğretmen (TeacherCNN), 3 tohum. YALNIZCA doğrulama kümesi.",
+  "split": "data/processed/split_domain.parquet",
+  "max_len": 256,
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "params": 114306,
+  "mean_std": {
+    "macro_f1": "0.9976 ± 0.0000",
+    "phish_precision": "1.0000 ± 0.0001",
+    "phish_recall": "0.9944 ± 0.0001",
+    "fpr": "0.0000 ± 0.0001",
+    "fnr": "0.0056 ± 0.0001",
+    "pr_auc": "0.9985 ± 0.0000",
+    "roc_auc": "0.9981 ± 0.0001",
+    "accuracy": "0.9976 ± 0.0000"
+  },
+  "fn_per_seed": [
+    82,
+    81,
+    85
+  ],
+  "fp_per_seed": [
+    0,
+    2,
+    0
+  ],
+  "best_epoch_per_seed": [
+    7,
+    15,
+    8
+  ],
+  "epochs_run_per_seed": [
+    12,
+    20,
+    13
+  ]
+}

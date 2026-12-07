@@ -16,6 +16,7 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from phishlens.data import normalize_series  # noqa: E402
 from phishlens.metrics import classification_report_dict  # noqa: E402
 from phishlens.models import build_model  # noqa: E402
 from phishlens.train import URLDataset, make_loader, predict_proba  # noqa: E402
@@ -27,6 +28,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", nargs="+", required=True)
     ap.add_argument("--split-file", default=None, help="E6 için başka veri setinin test dosyası")
+    ap.add_argument("--out", default=None, help="çıktı CSV yolu (varsayılan: results/tables/test_cross.csv ya da test_final.csv)")
     ap.add_argument("--i-understand-test-is-final", action="store_true")
     a = ap.parse_args()
     if not a.i_understand_test_is_final:
@@ -38,6 +40,7 @@ def main():
         cfg = res["config"]
         df = pd.read_parquet(a.split_file or cfg["data"]["split_file"])
         te = df[df.split == "test"] if "split" in df else df
+        te = te.assign(url=normalize_series(te.url, cfg["data"].get("normalize", "none")))
         vocab = CharVocab.load(r / "vocab.json")
         kind = "teacher" if res["model"] == "teacher" else "student"
         model = build_model(kind, vocab.size, cfg).to(dev)
@@ -49,7 +52,7 @@ def main():
         print(f"{res['name']}: test macro_f1={m['macro_f1']:.4f}")
 
     tag = "test_cross" if a.split_file else "test_final"
-    out = Path(f"results/tables/{tag}.csv")
+    out = Path(a.out or f"results/tables/{tag}.csv")
     pd.DataFrame(rows).to_csv(out, index=False)
     print(f"Yazıldı: {out}")
 
