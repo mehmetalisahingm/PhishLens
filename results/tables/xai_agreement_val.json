@@ -1,0 +1,54 @@
+{
+  "meşru": {
+    "n": 200,
+    "spearman_median": 0.477,
+    "top_region_same": 0.16,
+    "region_share_teacher": {
+      "şema": 0.332,
+      "www": 0.254,
+      "alan adı": 0.414,
+      "yol": 0.0
+    },
+    "region_share_student": {
+      "şema": 0.153,
+      "www": 0.396,
+      "alan adı": 0.451,
+      "yol": 0.0
+    }
+  },
+  "kimlik avı": {
+    "n": 200,
+    "spearman_median": 0.509,
+    "top_region_same": 0.905,
+    "region_share_teacher": {
+      "şema": 0.46,
+      "www": 0.114,
+      "alan adı": 0.2,
+      "yol": 0.226
+    },
+    "region_share_student": {
+      "şema": 0.455,
+      "www": 0.093,
+      "alan adı": 0.179,
+      "yol": 0.273
+    }
+  },
+  "models": {
+    "teacher": "teacher_domain_L256_s42",
+    "student": "distilled_domain_L256_s42_T1_a0.5"
+  },
+  "fn_legit_like_format": {
+    "öğretmen": {
+      "fn": 82,
+      "fn_legit_like": 82,
+      "phish_legit_like_total": 113,
+      "legit_legit_like_share": 1.0
+    },
+    "öğrenci": {
+      "fn": 82,
+      "fn_legit_like": 82,
+      "phish_legit_like_total": 113,
+      "legit_legit_like_share": 1.0
+    }
+  }
+}
