@@ -3,7 +3,7 @@
 > Bu dosya `docs/tasks.yaml`'dan üretilir: `python scripts/plan.py md`. Elle düzenlemeyin.
 
 Her görev bir GitHub issue'su. Görev kodu = dal adı = commit öneki (ör. `M-03`).
-Varsayım: kişi başı günde ~2 saat. **17 Aralık: test kümesi tek seferlik açılır.**
+Varsayım: kişi başı günde ~2 saat. **Test kümesi config dondurulduktan sonra (O-04) tek seferlik açılır.**
 
 ## Hafta 1: Veri ve altyapı (bitiş: 9 Ara Çar)
 
@@ -46,7 +46,7 @@ Varsayım: kişi başı günde ~2 saat. **17 Aralık: test kümesi tek seferlik 
 
 | Tarih | Kod | Sorumlu | Görev | Bağımlılık |
 |---|---|---|---|---|
-| 17 Ara Per | **O-04** | Ortak | TEST KÜMESİ – tek seferlik final değerlendirme | O-03 |
+| Tarih yok | **O-04** | Ortak | TEST KÜMESİ – tek seferlik final değerlendirme | O-03 |
 | 18 Ara Cum | **U-13** | Utku | 1B Grad-CAM |  |
 | 18 Ara Cum | **M-13** | Mehmet | Ana sonuç tabloları (E1, E3, E4, E6) | O-04 |
 | 19 Ara Cmt | **U-14** | Utku | XAI vaka çalışmaları ve kısa yol kontrolü | U-13 |
@@ -258,7 +258,7 @@ Hangi koşular teste girecek? (5 model × 3 tohum + E3/E4 tek tohum). runs/ list
 **Bitti sayılır:** docs/final_runs.txt repoda · İkimiz de onayladık
 
 ### O-04: TEST KÜMESİ – tek seferlik final değerlendirme
-*17 Ara Per · Ortak*
+*Tarih yok · Ortak*
 
 Birlikte, aynı anda: `python scripts/evaluate_test.py --runs $(cat docs/final_runs.txt) --i-understand-test-is-final`. Baseline'lar için `run_baseline.py --split test`. E6 için `--split-file cross_test.parquet`. Sonuçlara bakıp HİÇBİR ayar değiştirilmez.
 

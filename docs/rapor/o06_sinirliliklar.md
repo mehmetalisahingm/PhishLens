@@ -1,7 +1,7 @@
 # Rapor 3: Sınırlılıklar, sonuç, yapay zekâ beyanı (O-06 taslağı)
 
 > **Durum:** Taslak (ortak bölüm; ikimiz de okuyup düzelteceğiz). Sayılar doğrulama kümesindendir;
-> test sonuçlarına bağlı cümleler `[TEST]` ile işaretlidir ve 17 Aralık'tan (O-04) sonra doldurulacaktır.
+> test sonuçlarına bağlı cümleler `[TEST]` ile işaretlidir ve test değerlendirmesinden (O-04) sonra doldurulacaktır.
 
 ## 5. Sınırlılıklar
 

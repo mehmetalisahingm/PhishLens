@@ -25,7 +25,7 @@
 
 | Kural | Bizde nasıl |
 |---|---|
-| Test kümesi en sonda **bir kez** | `scripts/evaluate_test.py` kilitli, yalnızca 17 Aralık (O-04) |
+| Test kümesi en sonda **bir kez** | `scripts/evaluate_test.py` kilitli, yalnızca config dondurulduktan sonra (O-04) |
 | Sızıntı yok | Bölme eTLD+1'e göre; sözlük yalnızca eğitimden; `domain_overlap` = 0 |
 | Seed sabit | `set_seed`, her ana model 3 tohum: 42, 123, 2026 |
 | Model ekip tarafından yazılır | `models.py`, `train.py`, `distill.py` bizim kodumuz |

@@ -1,4 +1,4 @@
-"""O-04: TEST KÜMESİ DEĞERLENDİRMESİ — projede YALNIZCA BİR KEZ, 17 Aralık'ta.
+"""O-04: TEST KÜMESİ DEĞERLENDİRMESİ — projede YALNIZCA BİR KEZ.
 
 Bu script bilerek kilitlidir. Config'ler 16 Aralık'ta dondurulduktan sonra
 --i-understand-test-is-final ile çalıştırılır; sonuçlar olduğu gibi raporlanır,

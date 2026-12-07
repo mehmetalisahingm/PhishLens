@@ -235,7 +235,7 @@ tasks:
 
   # ───────────── HAFTA 3 ─────────────
   - id: O-04
-    date: 2026-12-17
+    date: null   # sabit tarih yok: O-03 (config dondurma) sonrası, ikimiz birlikte
     owner: O
     week: 3
     depends: O-03

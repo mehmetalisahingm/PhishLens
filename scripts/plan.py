@@ -24,6 +24,8 @@ def load():
 
 
 def day(d) -> str:
+    if d is None:
+        return "Tarih yok"
     d = d if isinstance(d, dt.date) else dt.date.fromisoformat(str(d))
     return f"{d.day} Ara {GUN[d.weekday()]}"
 
@@ -32,7 +34,7 @@ def build_md(data) -> str:
     out = ["# PhishLens günlük planı (3–31 Aralık 2026)", "",
            "> Bu dosya `docs/tasks.yaml`'dan üretilir: `python scripts/plan.py md`. Elle düzenlemeyin.", "",
            "Her görev bir GitHub issue'su. Görev kodu = dal adı = commit öneki (ör. `M-03`).",
-           "Varsayım: kişi başı günde ~2 saat. **17 Aralık: test kümesi tek seferlik açılır.**", ""]
+           "Varsayım: kişi başı günde ~2 saat. **Test kümesi config dondurulduktan sonra (O-04) tek seferlik açılır.**", ""]
     for w, ms in enumerate(data["milestones"], start=1):
         out += [f"## {ms['title']} (bitiş: {day(ms['due'])})", "",
                 "| Tarih | Kod | Sorumlu | Görev | Bağımlılık |", "|---|---|---|---|---|"]

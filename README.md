@@ -21,7 +21,7 @@ Yalnızca URL metnine bakarak (sayfaya bağlanmadan) kimlik avı tespiti. Büyü
 | Damıtılmış öğrenci | aynı öğrenci, kayıp: (1−α)·CE + α·T²·KL | ≈ 12.5 bin |
 
 **Sızıntı önlemi:** veri kayıtlı alan adına (eTLD+1) göre bölünür, aynı sitenin URL'leri tek kümede kalır.
-Karakter sözlüğü yalnızca eğitimden öğrenilir. Test kümesi projede bir kez açılır (17 Aralık).
+Karakter sözlüğü yalnızca eğitimden öğrenilir. Test kümesi projede bir kez açılır (O-04).
 
 ## Deneyler
 
@@ -54,7 +54,7 @@ python scripts/train.py --model teacher --seed 42
 python scripts/train.py --model student --seed 42
 python scripts/train.py --model student --distill runs/teacher_domain_L256_s42/best.pt --T 4 --alpha 0.5 --seed 42
 python scripts/measure_efficiency.py --runs runs/<...>
-python scripts/evaluate_test.py --runs $(cat docs/final_runs.txt) --i-understand-test-is-final   # yalnızca 17 Aralık
+python scripts/evaluate_test.py --runs $(cat docs/final_runs.txt) --i-understand-test-is-final   # yalnızca config dondurulduktan sonra, bir kez
 ```
 
 ## Repo yapısı
@@ -76,7 +76,7 @@ results/         rapora girecek tablolar ve şekiller (git'te)
 
 ## Sonuçlar
 
-*17 Aralık'tan sonra doldurulacak (O-05).*
+*Test değerlendirmesinden (O-04) sonra doldurulacak (O-05).*
 
 ## Veri ve kaynaklar
 
