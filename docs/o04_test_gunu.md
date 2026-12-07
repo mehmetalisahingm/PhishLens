@@ -1,6 +1,6 @@
-# O-04: Test günü (17 Aralık) komutları
+# O-04: Test günü komutları
 
-> Bu belge O-03'te (16 Aralık) ikimiz onaylayınca donar. Test sonuçlarına bakıldıktan sonra
+> Bu belge O-03'te ikimiz onaylayınca donar. Test sonuçlarına bakıldıktan sonra
 > hiçbir koşu, ayar ya da eşik değiştirilmez; sonuçlar olduğu gibi raporlanır.
 
 ## Teste giren koşular (`docs/final_runs.txt`)
@@ -28,7 +28,7 @@ for r in $(tr -d '\r' < docs/final_runs.txt); do test -f $r/best.pt -a -f $r/voc
 pytest -q
 ```
 
-## Komutlar (17 Aralık, birlikte, bu sırayla)
+## Komutlar (birlikte, bu sırayla)
 
 1. Ana test (E1–E4):
 

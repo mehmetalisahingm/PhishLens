@@ -2,7 +2,7 @@
 
 > O-08 taslağı. Toplam 10 dakika; Utku'nun kısmı ~5 dakika, slayt başına ~1 dakika.
 > Her slaytta: **ekranda ne var**, **ne söylenecek** (konuşma metni) ve **olası sorular**.
-> Sayılar doğrulama kümesinden; test sonuçları 17 Aralık'tan sonra `[TEST]` yerlerine girecek.
+> Sayılar doğrulama kümesinden; test sonuçları test değerlendirmesinden (O-04) sonra `[TEST]` yerlerine girecek.
 > Mehmet'in 1–5. slaytları: problem, veri, sızıntısız bölme, baseline, öğretmen.
 
 ---

@@ -1,7 +1,7 @@
 # Rapor 2: Sonuçlar, damıtma, XAI, verimlilik (U-15 taslağı)
 
 > **Durum:** Taslak. Bu bölümdeki tüm sayılar **doğrulama** kümesindendir. Test kümesi sonuçları
-> 17 Aralık'taki tek seferlik değerlendirmeden (O-04) sonra `[TEST]` ile işaretli yerlere girecek;
+> tek seferlik test değerlendirmesinden (O-04) sonra `[TEST]` ile işaretli yerlere girecek;
 > doğrulama sayıları o zaman "model seçimi" bağlamında kalacak. Test sonuçlarına bakıldıktan sonra
 > hiçbir ayar değiştirilmeyecek.
 

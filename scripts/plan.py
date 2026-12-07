@@ -5,7 +5,6 @@
   python scripts/plan.py issues --dry-run
 """
 import argparse
-import datetime as dt
 import json
 import subprocess
 from pathlib import Path
@@ -16,33 +15,27 @@ ROOT = Path(__file__).resolve().parents[1]
 OWNERS = {"M": ("Mehmet", "mehmetalisahingm"), "U": ("Utku", "Utkuuzun14"), "O": ("Ortak", None)}
 LABELS = {"mehmet": "1f6feb", "utku": "d97706", "ortak": "6e40c9",
           "hafta-1": "c5def5", "hafta-2": "bfdadc", "hafta-3": "fef2c0", "hafta-4": "f9d0c4"}
-GUN = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
 
 
 def load():
     return yaml.safe_load((ROOT / "docs/tasks.yaml").read_text(encoding="utf-8"))
 
 
-def day(d) -> str:
-    d = d if isinstance(d, dt.date) else dt.date.fromisoformat(str(d))
-    return f"{d.day} Ara {GUN[d.weekday()]}"
-
-
 def build_md(data) -> str:
-    out = ["# PhishLens günlük planı (3–31 Aralık 2026)", "",
+    out = ["# PhishLens planı (tarihsiz: ilerledikçe)", "",
            "> Bu dosya `docs/tasks.yaml`'dan üretilir: `python scripts/plan.py md`. Elle düzenlemeyin.", "",
            "Her görev bir GitHub issue'su. Görev kodu = dal adı = commit öneki (ör. `M-03`).",
-           "Varsayım: kişi başı günde ~2 saat. **17 Aralık: test kümesi tek seferlik açılır.**", ""]
+           "Görevlerin sabit tarihi yok; sıra ve bağımlılıklar geçerli. **Test kümesi config dondurulduktan sonra (O-04) tek seferlik açılır.**", ""]
     for w, ms in enumerate(data["milestones"], start=1):
-        out += [f"## {ms['title']} (bitiş: {day(ms['due'])})", "",
-                "| Tarih | Kod | Sorumlu | Görev | Bağımlılık |", "|---|---|---|---|---|"]
+        out += [f"## {ms['title']}", "",
+                "| Kod | Sorumlu | Görev | Bağımlılık |", "|---|---|---|---|"]
         for t in [t for t in data["tasks"] if t["week"] == w]:
-            out.append(f"| {day(t['date'])} | **{t['id']}** | {OWNERS[t['owner']][0]} | {t['title']} | {t.get('depends', '')} |")
+            out.append(f"| **{t['id']}** | {OWNERS[t['owner']][0]} | {t['title']} | {t.get('depends', '')} |")
         out.append("")
     out += ["## Görev ayrıntıları", ""]
     for t in data["tasks"]:
         out += [f"### {t['id']}: {t['title']}",
-                f"*{day(t['date'])} · {OWNERS[t['owner']][0]}*" + (f" · dosyalar: `{t['files']}`" if t.get("files") else ""), "",
+                f"*{OWNERS[t['owner']][0]}*" + (f" · dosyalar: `{t['files']}`" if t.get("files") else ""), "",
                 t["body"], "", "**Bitti sayılır:** " + " · ".join(t["done"]), ""]
     return "\n".join(out)
 
@@ -77,7 +70,7 @@ def create_issues(data, repo, dry):
     for w, ms in enumerate(data["milestones"], start=1):
         if ms["title"] not in existing:
             existing[ms["title"]] = api(f"repos/{repo}/milestones", "POST",
-                                        {"title": ms["title"], "due_on": f"{ms['due']}T20:59:00Z"}, dry).get("number")
+                                        {"title": ms["title"]}, dry).get("number")
         ms_num[w] = existing[ms["title"]]
     have = set()
     for page in range(1, 4):
@@ -88,12 +81,12 @@ def create_issues(data, repo, dry):
             print(f"var: {t['id']}")
             continue
         who, login = OWNERS[t["owner"]]
-        body = (f"**Tarih:** {day(t['date'])}  \n**Sorumlu:** {who}  \n"
+        body = (f"**Sorumlu:** {who}  \n"
                 + (f"**Dosya(lar):** `{t['files']}`  \n" if t.get("files") else "")
                 + (f"**Bağımlılık:** {t['depends']}  \n" if t.get("depends") else "")
                 + f"\n### Yapılacak\n{t['body']}\n\n### Bitti sayılması için\n"
                 + "".join(f"- [ ] {d}\n" for d in t["done"]) + "- [ ] PR açıldı ve diğer üye onayladı\n")
-        payload = {"title": f"[{t['id']}] {day(t['date'])}: {t['title']}", "body": body,
+        payload = {"title": f"[{t['id']}] {t['title']}", "body": body,
                    "labels": [who.lower(), f"hafta-{t['week']}"], "milestone": ms_num[t["week"]],
                    "assignees": [login] if login else [OWNERS["M"][1], OWNERS["U"][1]]}
         r = api(f"repos/{repo}/issues", "POST", payload, dry)
