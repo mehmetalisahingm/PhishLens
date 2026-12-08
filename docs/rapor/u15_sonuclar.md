@@ -143,9 +143,61 @@ IG'ye göre karara az katkı verir.
 
 ## 4.6 E6: Veri setleri arası genelleme
 
-`[M-11, TEST]` İkinci veri seti (PhreshPhish) üzerinde, PhiUSIIL ile eğitilmiş modellerin sonuçları
-(`results/tables/test_cross.csv`). Beklenti (Bölüm 4.5'e dayanarak): biçim kısa yoluna dayanan modellerin
-performansı belirgin biçimde düşecektir.
+**Kurulum.** PhiUSIIL'de eğitilmiş modeller, hiç eğitim yapılmadan PhreshPhish'in resmî test bölmesinde
+değerlendirildi (M-11). PhiUSIIL'in eğitim/doğrulama alan adlarıyla çakışan satırlar çıkarıldıktan sonra
+122.761 URL kaldı (76.330 meşru, 46.431 kimlik avı; `results/tables/cross_dataset_manifest.json`). Bu küme
+üzerinde eğitim, eşik ayarı ya da model seçimi yapılmadı; eşik 0.5.
+
+**Hipotez (önceden yazıldı).** Bölüm 4.5'in ilk sürümü (7 Aralık 16:36) ve O-06 taslağı (17:34),
+PhreshPhish sonuçlarından (21:28) önce commit'lendi. O sürümde sayısal bir tahmin yoktu; hipotez şuydu:
+"biçim kısa yoluna dayanan modellerin performansı belirgin biçimde düşecektir". E6 bu hipotezi doğruladı.
+
+**Ana sonuç: öğretmenler** (3 tohum; `results/tables/test_cross.csv`)
+
+| Model | Makro-F1 | ROC-AUC | PR-AUC | FPR | Kimlik avı recall |
+|---|---|---|---|---|---|
+| Öğretmen | 0.254 ± 0.000 | 0.546 ± 0.058 | 0.419 ± 0.045 | 1.000 ± 0.000 | 0.901 ± 0.001 |
+| Öğrenci, damıtmasız | `[TEST: O-04]` | | | | |
+| Öğrenci, damıtılmış (T = 1) | `[TEST: O-04]` | | | | |
+| TF-IDF + LR (normalizasyonsuz) | 0.346 | 0.695 | – | 0.903 | 0.886 |
+
+Öğretmenler PhreshPhish'teki meşru URL'lerin neredeyse tamamını (76.330'un 76.300'den fazlasını) kimlik avı
+sayıyor: FPR ≈ 1.0, ROC-AUC şans düzeyine yakın (0.48–0.59). Doğrulamadaki 0.9976 makro-F1 bu veri
+setinde 0.254'e düşüyor. Bunun nedeni Bölüm 4.5'teki kısa yolla örtüşüyor: PhiUSIIL'de meşru URL'lerin
+hiçbirinde yol yokken PhreshPhish'te meşru URL'lerin yaklaşık %90'ında yol var `[Mehmet: kaynak tablo]`;
+model yolu gördüğü her URL'ye kimlik avı diyor. Normalizasyonsuz TF-IDF + LR de aynı biçimde çöküyor
+(0.346), yani sorun mimariye değil veri setine özgü.
+
+**Ek analiz: girdiyi normalize etmek** (test sonucunu gördükten sonra yapıldı; ana sonuç değildir)
+
+PhreshPhish sonucunu gördükten sonra, kısa yolu ortadan kaldırmak için URL'yi eğitimden önce normalize eden
+modeller de denendi (`data.normalize_url`, PR 80–81). Bu modeller PhreshPhish'e bakılarak tasarlandığından
+PhreshPhish burada artık bağımsız bir test kümesi değil, doğrulama işlevi görüyor; sonuçlar bu ihtiyatla
+okunmalıdır.
+
+| Normalizasyon | Model | PhiUSIIL val makro-F1 | PhreshPhish makro-F1 | PhreshPhish ROC-AUC |
+|---|---|---|---|---|
+| `basic` (şema ve `www.` atılır, sondaki `/` silinir) | öğrenci, tohum 42 | 0.876 | 0.332 | 0.413 |
+| `basic` | TF-IDF + LR | 0.871 | 0.337 | 0.550 |
+| `host` (yalnızca alan adı kalır) | öğrenci, 3 tohum | `[Mehmet: val]` | 0.756 ± 0.017 | 0.815 ± 0.005 |
+| `host` | TF-IDF + LR | 0.829 | 0.776 | 0.846 |
+
+(Kaynaklar: `test_cross_norm_basic.csv`, `test_cross_norm_host.csv`, `baseline_split_domain_norm-*_val.json`.)
+
+Yorum:
+1. Yalnızca şema, `www.` ve sondaki eğik çizgiyi atmak (`basic`) yetmiyor, çünkü yol hâlâ duruyor ve
+   PhiUSIIL'de yol yalnızca kimlik avında var. Model kısa yolu yoldan öğrenmeye devam ediyor.
+2. URL alan adına indirgenince (`host`) PhiUSIIL doğrulama skoru 0.83'e düşüyor ama PhreshPhish'e
+   genelleme belirgin biçimde artıyor (0.25 → 0.76). Model alan adından gerçek bir sinyal öğrenebiliyor.
+3. Ancak bu sinyali basit bir TF-IDF + LR de aynı düzeyde (0.776) yakalıyor. Karakter CNN'inin bu
+   projedeki katkısı doğrulukta değil; küçük öğrencinin verimliliğinde (Bölüm 4.4) ve açıklanabilirlik
+   analizinin kısa yolu ortaya çıkarmasında (Bölüm 4.5).
+
+**Protokol notu.** PhreshPhish, PhiUSIIL test kümesinden (O-04) önce açıldı ve öğretmenler bu
+kümede erken değerlendirildi. Bu nedenle: (i) teste giren 11 koşu (`docs/final_runs.txt`) PhreshPhish
+sonucundan sonra değiştirilmedi; E6'nın ana sonucu bu listenin ilk 9 koşusudur. (ii) Normalizasyon
+modelleri yukarıda yalnızca ek analiz olarak raporlandı. (iii) Öğrencilerin E6 sonuçları PhiUSIIL testiyle
+birlikte, test gününde (O-04) alınacak. (iv) PhiUSIIL test kümesine O-04'e kadar dokunulmadı.
 
 ## Kaynaklar (bu bölüm için)
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
