@@ -164,7 +164,7 @@ PhreshPhish sonuçlarından (21:28) önce commit'lendi. O sürümde sayısal bir
 Öğretmenler PhreshPhish'teki meşru URL'lerin neredeyse tamamını (76.330'un 76.300'den fazlasını) kimlik avı
 sayıyor: FPR ≈ 1.0, ROC-AUC şans düzeyine yakın (0.48–0.59). Doğrulamadaki 0.9976 makro-F1 bu veri
 setinde 0.254'e düşüyor. Bunun nedeni Bölüm 4.5'teki kısa yolla örtüşüyor: PhiUSIIL'de meşru URL'lerin
-hiçbirinde yol yokken PhreshPhish'te meşru URL'lerin yaklaşık %90'ında yol var `[Mehmet: kaynak tablo]`;
+hiçbirinde yol yokken PhreshPhish'te meşru URL'lerin yaklaşık %90'ında yol var (`results/tables/format_stats.csv`, `scripts/format_stats.py`; PhiUSIIL için yalnızca train+val kullanıldı);
 model yolu gördüğü her URL'ye kimlik avı diyor. Normalizasyonsuz TF-IDF + LR de aynı biçimde çöküyor
 (0.346), yani sorun mimariye değil veri setine özgü.
 
@@ -179,7 +179,7 @@ okunmalıdır.
 |---|---|---|---|---|
 | `basic` (şema ve `www.` atılır, sondaki `/` silinir) | öğrenci, tohum 42 | 0.876 | 0.332 | 0.413 |
 | `basic` | TF-IDF + LR | 0.871 | 0.337 | 0.550 |
-| `host` (yalnızca alan adı kalır) | öğrenci, 3 tohum | `[Mehmet: val]` | 0.756 ± 0.017 | 0.815 ± 0.005 |
+| `host` (yalnızca alan adı kalır) | öğrenci, 3 tohum | 0.829 ± 0.001 | 0.756 ± 0.017 | 0.815 ± 0.005 |
 | `host` | TF-IDF + LR | 0.829 | 0.776 | 0.846 |
 
 (Kaynaklar: `test_cross_norm_basic.csv`, `test_cross_norm_host.csv`, `baseline_split_domain_norm-*_val.json`.)
