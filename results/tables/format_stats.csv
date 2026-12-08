@@ -1,0 +1,5 @@
+dataset,sınıf,n,yolu_olan,https,http,www,sonda_slash,uzunluk_medyan,uzunluk_gt_128,uzunluk_gt_256
+PhiUSIIL (train+val),meşru,114631,0.0,1.0,0.0,1.0,0.0,27.0,0.0,0.0
+PhiUSIIL (train+val),kimlik avı,84287,0.3055,0.4206,0.5794,0.4671,0.2945,34.0,0.0305,0.0084
+PhreshPhish (cross_test),meşru,76330,0.9046,0.9777,0.0059,0.537,0.3767,53.0,0.0188,0.0002
+PhreshPhish (cross_test),kimlik avı,46431,0.5902,0.7802,0.2198,0.2522,0.0641,37.0,0.1016,0.045
