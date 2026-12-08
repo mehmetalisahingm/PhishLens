@@ -5,7 +5,7 @@
 
 ## Teste giren koşular (`docs/final_runs.txt`)
 
-| Satır | Koşu | Deney | Durum (7 Aralık) |
+| Satır | Koşu | Deney | Durum |
 |---|---|---|---|
 | 1–3 | `teacher_domain_L256_s{42,123,2026}` | E1 öğretmen | hazır (M-07, M-08) |
 | 4–6 | `student_domain_L256_s{42,123,2026}` | E1/E2 damıtmasız öğrenci | hazır (U-07) |
@@ -28,6 +28,13 @@ for r in $(tr -d '\r' < docs/final_runs.txt); do test -f $r/best.pt -a -f $r/voc
 pytest -q
 ```
 
+PhreshPhish dosyasının ikimizde aynı olduğunu doğrula (parquet'in bayt hash'i pyarrow sürümüne göre
+değiştiği için içerik hash'i kullanılır; beklenen `122761 3fee96da3c0895c1`):
+
+```bash
+python -c "import hashlib,pandas as pd;c=pd.read_parquet('data/processed/cross_test.parquet');print(len(c),hashlib.sha256('\n'.join(sorted(c.url+'\t'+c.label.astype(str))).encode()).hexdigest()[:16])"
+```
+
 ## Komutlar (birlikte, bu sırayla)
 
 1. Ana test (E1–E4):
@@ -46,20 +53,21 @@ python scripts/run_baseline.py --split test
 python scripts/run_baseline.py --split-file data/processed/split_random.parquet --split test
 ```
 
-3. E6, ikinci veri seti (yalnızca ilk 9 koşu):
+3. E6, ikinci veri seti: yalnızca öğrenciler (4–9. satırlar). Öğretmenlerin ve baseline'ın E6 sonucu
+   PhreshPhish erken açıldığı için zaten alındı (`test_cross.csv`, PR 80; `baseline_split_domain_val.json`
+   içindeki `cross`, PR 81); onların üzerine yazmamak için ayrı dosyaya yazılır:
 
 ```bash
-python scripts/evaluate_test.py --runs $(tr -d '\r' < docs/final_runs.txt | head -n 9) --split-file data/processed/cross_test.parquet --i-understand-test-is-final
+python scripts/evaluate_test.py --runs $(tr -d '\r' < docs/final_runs.txt | sed -n 4,9p) --split-file data/processed/cross_test.parquet --out results/tables/test_cross_students.csv --i-understand-test-is-final
 ```
 
-Çıktılar: `results/tables/test_final.csv`, `results/tables/test_cross.csv`,
+Çıktılar: `results/tables/test_final.csv`, `results/tables/test_cross_students.csv`,
 `results/tables/baseline_split_*_test.json`. Hepsi aynı gün tek PR ile repoya girer.
 
 ## Açık konular (O-03'te karar)
 
-- **E6 baseline'ı:** `run_baseline.py` eğitimi ve değerlendirmeyi aynı bölme dosyasından yapıyor;
-  `cross_test.parquet`'te eğitim satırı olmadığı için TF-IDF + LR'yi PhiUSIIL'de eğitip PhreshPhish'te
-  değerlendirmek için betikte küçük bir ekleme gerekiyor (ya da E6 tablosunda baseline olmaz).
+- **E6 baseline'ı:** çözüldü. `run_baseline.py --cross-file` (PR 81) TF-IDF + LR'yi PhiUSIIL'de eğitip
+  PhreshPhish'te değerlendiriyor; normalizasyonsuz sonuç makro-F1 0.346. Test günü yeniden koşulmaz.
 - **E3/E4 koşuları:** 10. ve 11. satırlar O-03'e kadar `runs/` altında ve Drive'da olmalı; olmazsa
   listeden çıkarılır ve raporda belirtilir.
 
