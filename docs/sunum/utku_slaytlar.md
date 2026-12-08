@@ -97,28 +97,44 @@
 
 ---
 
-## Slayt 9: Sınırlılıklar
+## Slayt 9: Sınırlılıklar ve ikinci veri seti (E6)
 
 **Ekranda**
 - **Tavan etkisi:** tek satırlık biçim kuralı %99,74; TF-IDF 0,996; modeller arası fark ≤ 0,0015
 - **Toplama yanlılığı:** meşru URL'lerin %100'ü ana sayfa biçiminde → model kaynağı öğreniyor
-- **Zamansal genelleme yok:** bölme zamana göre değil
-- **Tek öğretmen tohumu, sabit eşik, tek makinede verimlilik**
-- `[TEST: E6]` İkinci veri setinde (PhreshPhish) sonuç
+- **E6, PhreshPhish** (hiç görülmemiş veri seti, 122.761 URL; eğitim ve ayar yok):
+
+| | PhiUSIIL doğrulama | PhreshPhish |
+|---|---|---|
+| Öğretmen makro-F1 (3 tohum) | 0,9976 | **0,254** |
+| Meşru URL'lerin kimlik avı sayılma oranı (FPR) | ~0 | **~%100** |
+| Öğrenciler | 0,9975 | `[TEST: O-04]` |
+
+- Alt yazı: **Hipotezi sonuçtan önce yazdık; test doğruladı.**
+- Küçük not: zamana göre bölme yok; tek öğretmen tohumu; sabit eşik
 
 **Konuşma metni**
 > "Sonuçlarımızı dürüstçe değerlendirmek gerekirse: bu veri setinde problem neredeyse çözülmüş; tek
 > satırlık bir biçim kuralı bile yüzde 99,7 doğruluk veriyor. Bunun nedeni toplama yanlılığı: meşru
 > URL'lerin hepsi ana sayfa, kimlik avları tam URL. Bu yanlılık eğitimde de testte de aynı olduğu için
 > alan adına göre bölmek onu çözmüyor. Bu yüzden modelleri hiç görmedikleri ikinci bir veri setinde,
-> PhreshPhish'te de test ettik. [TEST: E6 sonucu ve yorumu.] Ayrıca zamana göre bölme yapmadık,
-> damıtmayı tek öğretmen tohumuyla denedik."
+> PhreshPhish'te test ettik. XAI bulgusundan sonra modelin çökeceğini öngörüp bunu sonuçtan önce
+> yazmıştık. Öyle de oldu: öğretmenin makro-F1'i 0,9976'dan 0,254'e düştü, meşru URL'lerin neredeyse
+> hepsine kimlik avı dedi. Çünkü orada meşru URL'lerin çoğunun yolu var ve model 'yol varsa kimlik avı'
+> kuralını öğrenmişti. Yani bu veri setindeki yüksek skor, gerçek dünyaya genellenmiyor."
 
 **Olası sorular**
-- *Bu model gerçek hayatta kullanılabilir mi?* → Tek başına hayır; `http`'li ya da yollu meşru siteleri
-  kimlik avı sayabilir. E6 bunu ölçüyor.
+- *Bu model gerçek hayatta kullanılabilir mi?* → Hayır; E6 bunu gösterdi: yollu meşru URL'lerin neredeyse
+  tamamını kimlik avı sayıyor.
 - *Neden E6 önemli?* → Aynı veri setinin test kümesi aynı yanlılığı taşır; farklı kaynaktan bir veri seti
   gerçek genellemeyi gösterir.
+- *Kısa yolu düzeltmeyi denediniz mi?* → Ek analiz olarak evet: URL'yi yalnızca alan adına indirince
+  PhreshPhish'te 0,756'ya çıkıyor, ama basit TF-IDF + LR de aynı girdiyle 0,776 alıyor. Bunu sonucu
+  gördükten sonra yaptığımız için ana sonuç olarak değil, ek analiz olarak raporluyoruz.
+- *Şema ve `www.`'yi silmek yetmedi mi?* → Hayır (0,332); yol duruyor ve PhiUSIIL'de yol yalnızca kimlik
+  avında var.
+- *PhreshPhish'i test kümesinden önce mi açtınız?* → Evet, raporda açıkça yazdık. Teste giren koşular
+  bundan sonra değişmedi; öğrencilerin E6 sonucu ana testle birlikte alınacak.
 
 ---
 
@@ -129,12 +145,14 @@
 2. 12 bin parametreli öğrenci ≈ öğretmen; 9,5× küçük, ~5× hızlı
 3. Damıtma bu veri setinde fark yaratmadı (tavan etkisi)
 4. XAI: modeller URL biçimine dayanıyor; bütün hatalar bu kısa yoldan
-5. Gelecek: biçim dengelenmiş veri, zamana göre bölme, daha zor bir veri setinde damıtma
+5. E6: ikinci veri setinde öğretmen 0,9976 → 0,254; yüksek skor genellenmiyor
+6. Gelecek: biçim dengelenmiş veri, zamana göre bölme, daha zor bir veri setinde damıtma
 
 **Konuşma metni**
 > "Özetle: küçük bir karakter CNN'i, büyük modelle aynı başarıyı on kat daha küçük ve beş kat daha hızlı
 > sağlıyor. Damıtma bu veri setinde fark yaratmadı, çünkü kapatılacak bir açık yoktu. En önemli bulgumuz
-> açıklanabilirlikten geldi: yüksek skorlar büyük ölçüde URL biçiminden kaynaklanıyor. Bu, kimlik avı
+> açıklanabilirlikten geldi: yüksek skorlar büyük ölçüde URL biçiminden kaynaklanıyor ve ikinci veri
+> setinde bu skorlar çöküyor. Bu, kimlik avı
 > veri setlerinin nasıl toplandığına dikkat edilmesi gerektiğini gösteriyor. Gelecekte biçim dengelenmiş
 > bir veri setiyle ve zamana göre bölmeyle çalışmayı öneriyoruz. Teşekkürler."
 
