@@ -1,0 +1,5 @@
+bölme,model,params,train_minutes,best_epoch,epochs_run,macro_f1,phish_recall,fpr,pr_auc,roc_auc
+domain,TeacherCNN (tohum 42),114306.0,43.47,7.0,12.0,0.99761,0.99449,0.0,0.99847,0.99803
+domain,TF-IDF + LR,,,,,0.99629,0.99146,0.0,0.99844,0.99806
+random,TeacherCNN (tohum 42),114466.0,64.82,10.0,15.0,0.99829,0.99615,5e-05,0.99924,0.99907
+random,TF-IDF + LR,,,,,0.99751,0.9943,0.0,0.99946,0.99936

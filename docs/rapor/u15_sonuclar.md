@@ -80,11 +80,31 @@ damıtmanın kapatabileceği bir boşluk kalmıyor.
 
 ## 4.3 E3 ve E4
 
-`[M-09]` Rastgele bölme ile alan adı bölmesi (`results/tables/e3_split_protocol.csv`).
-Hazırlık notu: TF-IDF + LR iki bölmede de ~0.996 (`baseline_split_*_val.json`); sızıntının bu veri
-setindeki etkisi küçük olabilir.
+**E3: rastgele bölme ve alan adı bölmesi** (`results/tables/e3_split_protocol.csv`, yalnızca doğrulama, tek tohum 42).
 
-`[M-10]` URL uzunluğu 128 ve 256 (`results/tables/e4_maxlen.csv`, kesilme oranı ile birlikte).
+| Bölme | Model | Makro-F1 | Kimlik avı recall | PR-AUC |
+|---|---|---|---|---|
+| Alan adı | TeacherCNN | 0.99761 | 0.99449 | 0.99847 |
+| Alan adı | TF-IDF + LR | 0.99629 | 0.99146 | 0.99844 |
+| Rastgele | TeacherCNN | 0.99829 | 0.99615 | 0.99924 |
+| Rastgele | TF-IDF + LR | 0.99751 | 0.99430 | 0.99946 |
+
+Rastgele bölme makro-F1'i her iki modelde de yükseltiyor (öğretmen +0.00068, TF-IDF + LR +0.00122),
+yani alan adı bölmesi biraz daha zor ve yön, alan adı sızıntısı beklentisiyle uyumlu. Büyüklük ise çok
+küçük: iki bölmede de makro-F1 ≥ 0.996 ve TF-IDF + LR alan adı bölmesinde bile bu seviyede kalıyor.
+Alan adı bölmesinin öğretmen sapması (3 tohum, ≈0.0000) farktan küçük, ancak rastgele bölme tek tohumla
+koşuldu; fark bu nedenle yön göstergesi olarak okunmalı, kesin etki büyüklüğü olarak değil.
+
+**E4: URL uzunluğu 128 ve 256** (`results/tables/e4_maxlen.csv`, alan adı bölmesi, tohum 42).
+
+| max_len | Kesilen URL oranı (PhiUSIIL train+val) | Makro-F1 | Kimlik avı recall | Eğitim süresi (dk) |
+|---|---|---|---|---|
+| 256 | %0.36 | 0.99761 | 0.99449 | 43.5 |
+| 128 | %1.29 | 0.99755 | 0.99442 | 22.2 |
+
+128'e düşürmek makro-F1'i yalnızca 0.00006 azaltıyor (tek tohum, önemsiz fark), kesilen URL oranı
+%1.29'a çıkıyor ve eğitim süresi yaklaşık yarıya iniyor. Süre karşılaştırması indikatiftir: iki koşu
+aynı makinede ama arka arkaya çalıştı. Doğrulamada 256 korunuyor; 128 de kabul edilebilir bir ucuz alternatif.
 
 ## 4.4 E5: Verimlilik
 
