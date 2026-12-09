@@ -108,13 +108,13 @@ iniyor, kesilen URL oranı %0.36 → %1.29 (`e3_split_protocol.csv`, `e4_maxlen.
 | Model | PhiUSIIL val makro-F1 | PhreshPhish makro-F1 |
 |---|---|---|
 | Öğretmen (3 tohum) | 0.9976 | 0.254 ± 0.000 |
-| Öğrenci, alan adı normalizasyonlu (3 tohum) | 0.829 ± 0.001 | 0.756 ± 0.017 |
-| TF-IDF + LR, alan adı normalizasyonlu | 0.829 | 0.776 |
+| Öğrenci, alan adı normalizasyonlu (3 tohum) (ek analiz) | 0.829 ± 0.001 | 0.756 ± 0.017 |
+| TF-IDF + LR, alan adı normalizasyonlu (ek analiz) | 0.829 | 0.776 |
 
 Ham URL ile eğitilen modeller PhreshPhish'te çöküyor (meşru URL'lerin neredeyse hepsini kimlik avı sayıyor):
 PhiUSIIL'de meşru URL'lerin hiçbirinde yol yokken PhreshPhish'te ~%90'ında var, yani 0.998 val skoru büyük
-ölçüde bir **biçim kısa yoluna** dayanıyor (`format_stats.csv`). Normalizasyonlu modeller bunu giderir ama
-host düzeyinde basit TF-IDF + LR de aynı yerde; CNN'in bu görevde baseline'a üstünlüğü yok.
+ölçüde bir **biçim kısa yoluna** dayanıyor (`format_stats.csv`). Normalizasyonlu modellerle (ek analiz: PhreshPhish'e bakıldıktan sonra tasarlandı)
+genelleme artıyor (0.756) ama TF-IDF + LR de 0.776 alıyor; bu ayarda CNN'in üstünlüğü yok.
 Ayrıntı ve protokol notu (PhreshPhish test kümesinden önce açıldı): `docs/rapor/u15_sonuclar.md` §4.6.
 
 **Şekiller.** `results/figures/`: eğitim eğrileri (`teacher_training_curves.png`, `val_curves_teacher.png`),
