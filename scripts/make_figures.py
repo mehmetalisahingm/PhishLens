@@ -102,7 +102,7 @@ def main():
     ap.add_argument("cmd", choices=["curves", "eval"])
     ap.add_argument("--runs", nargs="+", required=True)
     ap.add_argument("--out", default="results/figures/curves.png")
-    ap.add_argument("--out-prefix", default="results/figures/val")
+    ap.add_argument("--out-prefix", default=None, help="varsayılan: results/figures/{split}")
     ap.add_argument("--split", default="val", choices=["val", "test"])
     ap.add_argument("--split-file", default=None)
     ap.add_argument("--i-understand-test-is-final", action="store_true")
@@ -114,7 +114,7 @@ def main():
     else:
         if a.split == "test" and not a.i_understand_test_is_final:
             sys.exit("Test kümesi tek seferliktir (O-04). Önce --split val ile deneyin.")
-        eval_figures(runs, a.split, a.split_file, a.out_prefix)
+        eval_figures(runs, a.split, a.split_file, a.out_prefix or f"results/figures/{a.split}")
 
 
 if __name__ == "__main__":
