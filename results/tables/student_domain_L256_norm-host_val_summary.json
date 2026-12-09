@@ -1,0 +1,36 @@
+{
+  "description": "StudentCNN (norm-host, 3 tohum) ve host TF-IDF+LR. YALNIZCA doğrulama.",
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "params": 11618,
+  "mean_std": {
+    "macro_f1": "0.8292 ± 0.0010",
+    "phish_precision": "0.9012 ± 0.0070",
+    "phish_recall": "0.6983 ± 0.0055",
+    "fpr": "0.0563 ± 0.0048",
+    "fnr": "0.3017 ± 0.0055",
+    "pr_auc": "0.8974 ± 0.0013",
+    "roc_auc": "0.8941 ± 0.0012",
+    "accuracy": "0.8397 ± 0.0011"
+  },
+  "baseline_tfidf_lr": {
+    "macro_f1": 0.829,
+    "phish_precision": 0.8792,
+    "phish_recall": 0.7164,
+    "fpr": 0.0724,
+    "fnr": 0.2836,
+    "pr_auc": 0.8972,
+    "roc_auc": 0.8985,
+    "accuracy": 0.8381
+  },
+  "baseline_confusion": {
+    "tn": 18765,
+    "fp": 1464,
+    "fn": 4218,
+    "tp": 10653
+  },
+  "not": "macro-F1 eşitliği (0.829) tesadüf: hata matrisleri farklı, bkz. csv"
+}
