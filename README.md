@@ -117,6 +117,11 @@ PhiUSIIL'de meşru URL'lerin hiçbirinde yol yokken PhreshPhish'te ~%90'ında va
 genelleme artıyor (0.756) ama TF-IDF + LR de 0.776 alıyor; bu ayarda CNN'in üstünlüğü yok.
 Ayrıntı ve protokol notu (PhreshPhish test kümesinden önce açıldı): `docs/rapor/u15_sonuclar.md` §4.6.
 
+**E7: karma eğitim (ek analiz).** PhiUSIIL + PhreshPhish train ile eğitilen öğrenci PhreshPhish test'te
+0.878 ± 0.006 makro-F1 (FPR 0.13), öğretmen 0.895 (FPR 0.08) alıyor; E6'daki 0.756'ya göre belirgin
+iyileşme, ama PhreshPhish test E6'da açılmıştı ve bu koşular `final_runs.txt`'e girmiyor.
+Ayrıntı: `docs/rapor/u15_sonuclar.md` §4.7.
+
 **Şekiller.** `results/figures/`: eğitim eğrileri (`teacher_training_curves.png`, `val_curves_teacher.png`),
 karmaşıklık matrisi ve PR eğrisi (`make_figures.py`, şimdilik val). Rapor/sunum ayrımı O-04 sonrası, test
 şekilleriyle birlikte yapılacak.
