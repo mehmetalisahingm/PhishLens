@@ -36,6 +36,21 @@ def load_config(path: str | Path = "configs/default.yaml", **overrides: Any) -> 
     return cfg
 
 
+def resolve_split_file(path: str | Path, data_dir: str | Path = "data/processed") -> Path:
+    """result.json'daki bölme dosyası yolunu bu bilgisayarda bulur.
+
+    Koşu başka bir bilgisayarda mutlak yolla eğitildiyse (ör. C:/Users/<kişi>/.../split_random.parquet)
+    o yol burada yoktur; bu durumda aynı adlı dosya `data_dir` altında aranır. İkisi de yoksa hata verir.
+    """
+    p = Path(path)
+    if p.exists():
+        return p
+    local = Path(data_dir) / Path(str(path).replace("\\", "/")).name
+    if local.exists():
+        return local
+    raise FileNotFoundError(f"Bölme dosyası bulunamadı: {path} (denenen: {local})")
+
+
 def get_device() -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
