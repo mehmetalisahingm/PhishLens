@@ -261,8 +261,12 @@ Yorum:
 4. **Daha fazla veri.** Ek PhreshPhish satırı 100 binden 166 bine çıkarılınca (`mixed300k`, tek tohum)
    PhreshPhish testinde öğretmen 0.895 → 0.908, öğrenci 0.878 → 0.903 makro-F1 oldu; fark 0.005'e indi
    (`test_cross_mixed300k_*.csv`, `mixed300k_split_manifest.json`). Tek tohum olduğu için eğilim olarak okunmalı.
+   Protokol notu: 166 binlik sürüm, 100 binlik sürümün PhreshPhish sonucu görüldükten sonra denendi; yani
+   PhreshPhish testi bu karara da etki etti. Bölme şu komutla üretilir (çıktı gitignore'dadır):
+   `python scripts/prepare_mixed_split.py --max-extra 300000 --output data/processed/split_mixed300k.parquet
+   --audit results/tables/mixed300k_split_manifest.json` (süzmeden sonra 166.278 ek satır kalır).
 5. Sınırlılıklar: öğretmen ve damıtılmış öğrenci tek tohum; PhreshPhish test E6'da açılmıştı; yanlış
-   alarm hâlâ %8–13, tek başına kullanıma yeterli değil.
+   alarm hâlâ %7,5–13, tek başına kullanıma yeterli değil.
 
 ## Kaynaklar (bu bölüm için)
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
