@@ -258,7 +258,10 @@ Yorum:
    0.875 → 0.784'e düştü; makro-F1 değişmedi (0.886 / 0.896). Eşik yanlış alarm ile kaçırma
    arasında bir takas sağlıyor, F1'i artırmıyor (`threshold_mixed_val.csv`). Host normalizasyonlu
    modellerde aynı koşul val'de FPR ≈ %41 gerektirdi ve denenmedi.
-4. Sınırlılıklar: öğretmen ve damıtılmış öğrenci tek tohum; PhreshPhish test E6'da açılmıştı; yanlış
+4. **Daha fazla veri.** Ek PhreshPhish satırı 100 binden 166 bine çıkarılınca (`mixed300k`, tek tohum)
+   PhreshPhish testinde öğretmen 0.895 → 0.908, öğrenci 0.878 → 0.903 makro-F1 oldu; fark 0.005'e indi
+   (`test_cross_mixed300k_*.csv`, `mixed300k_split_manifest.json`). Tek tohum olduğu için eğilim olarak okunmalı.
+5. Sınırlılıklar: öğretmen ve damıtılmış öğrenci tek tohum; PhreshPhish test E6'da açılmıştı; yanlış
    alarm hâlâ %8–13, tek başına kullanıma yeterli değil.
 
 ## Kaynaklar (bu bölüm için)
