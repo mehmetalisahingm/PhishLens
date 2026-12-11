@@ -253,9 +253,9 @@ Yorum:
    aynı tohumun damıtmasızına göre +0.007, tohumlar arası sapmayla (0.006) aynı büyüklükte. Damıtma
    burada olumlu görünüyor ama tek tohumla kanıtlanmış sayılmaz; E2'deki bulguyla (damıtma val'de fayda
    sağlamadı) çelişmez, çünkü sorulan soru farklı (dağılım kayması).
-3. **Eşik.** Karma val'de recall ≥ 0.90 koşuluyla seçilen eşik (`select_threshold.py`; öğrenci 0.872,
-   öğretmen 0.913) dış kümede FPR'yi 0.110 → 0.042 ve 0.084 → 0.021'e indirdi, ancak recall 0.885 → 0.793 ve
-   0.875 → 0.786'ya düştü; makro-F1 değişmedi (0.886 / 0.896). Eşik yanlış alarm ile kaçırma
+3. **Eşik.** Karma val'de recall ≥ 0.90 koşuluyla seçilen eşik (`select_threshold.py`; öğrenci 0.874,
+   öğretmen 0.915) dış kümede FPR'yi 0.110 → 0.042 ve 0.084 → 0.020'ye indirdi, ancak recall 0.885 → 0.792 ve
+   0.875 → 0.784'e düştü; makro-F1 değişmedi (0.886 / 0.896). Eşik yanlış alarm ile kaçırma
    arasında bir takas sağlıyor, F1'i artırmıyor (`threshold_mixed_val.csv`). Host normalizasyonlu
    modellerde aynı koşul val'de FPR ≈ %41 gerektirdi ve denenmedi.
 4. Sınırlılıklar: öğretmen ve damıtılmış öğrenci tek tohum; PhreshPhish test E6'da açılmıştı; yanlış

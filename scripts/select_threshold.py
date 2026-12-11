@@ -41,7 +41,7 @@ KEYS = ["macro_f1", "phish_recall", "fpr", "phish_precision", "pr_auc", "roc_auc
 
 def pick_threshold(y, p, recall_floor: float) -> float:
     """tpr >= recall_floor olan en düşük FPR'li nokta; eşitlikte en yüksek eşik (>= kuralıyla uyumlu)."""
-    fpr, tpr, thr = roc_curve(y, p)
+    fpr, tpr, thr = roc_curve(y, p, drop_intermediate=False)
     ok = np.where(tpr >= recall_floor)[0]
     if not len(ok):
         raise ValueError("Bu recall koşulu val skorlarıyla sağlanamıyor.")
@@ -68,7 +68,7 @@ def check_val_source(path, cross_file=None) -> Path:
 
 def report(label, name, seed, norm, y_val, p_val, t, recall_floor, cross=None):
     row = {"model": label, "run": name, "seed": seed, "normalize": norm, "recall_floor": recall_floor,
-           "threshold": round(t, 6),
+           "threshold": t,
            **{f"val_{k}": v for k, v in classification_report_dict(y_val, p_val, t).items() if k in KEYS},
            **{f"val05_{k}": v for k, v in classification_report_dict(y_val, p_val, 0.5).items() if k in ("phish_recall", "fpr")}}
     if cross is not None:
