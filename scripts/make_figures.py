@@ -25,7 +25,7 @@ from phishlens.data import normalize_series  # noqa: E402
 from phishlens.metrics import classification_report_dict  # noqa: E402
 from phishlens.models import build_model  # noqa: E402
 from phishlens.train import URLDataset, make_loader, predict_proba  # noqa: E402
-from phishlens.utils import get_device  # noqa: E402
+from phishlens.utils import get_device, resolve_split_file  # noqa: E402
 from phishlens.vocab import CharVocab  # noqa: E402
 
 
@@ -55,7 +55,7 @@ def plot_curves(runs, out):
 def predict_run(run: Path, split: str, split_file, dev):
     res = load_result(run)
     cfg = res["config"]
-    df = pd.read_parquet(split_file or cfg["data"]["split_file"])
+    df = pd.read_parquet(split_file or resolve_split_file(cfg["data"]["split_file"]))
     ev = df[df.split == split] if "split" in df else df
     ev = ev.assign(url=normalize_series(ev.url, cfg["data"].get("normalize", "none")))
     vocab = CharVocab.load(run / "vocab.json")
