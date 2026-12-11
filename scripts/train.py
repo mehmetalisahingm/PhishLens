@@ -56,7 +56,7 @@ def main():
     split_tag = Path(cfg["data"]["split_file"]).stem.replace("split_", "")
     kind = "distilled" if a.distill else a.model
     name = a.name or f"{kind}_{split_tag}_L{cfg['data']['max_len']}_s{a.seed}"
-    if a.distill: name += f"_T{cfg['distill']['temperature']:g}_a{cfg['distill']['alpha']:g}"
+    if a.distill and not a.name: name += f"_T{cfg['distill']['temperature']:g}_a{cfg['distill']['alpha']:g}"
     if norm != "none" and not a.name: name += f"_norm-{norm}"
     run = Path("runs") / name; run.mkdir(parents=True, exist_ok=True)
 

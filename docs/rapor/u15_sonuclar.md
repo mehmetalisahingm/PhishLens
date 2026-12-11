@@ -219,6 +219,48 @@ sonucundan sonra değiştirilmedi; E6'nın ana sonucu bu listenin ilk 9 koşusud
 modelleri yukarıda yalnızca ek analiz olarak raporlandı. (iii) Öğrencilerin E6 sonuçları PhiUSIIL testiyle
 birlikte, test gününde (O-04) alınacak. (iv) PhiUSIIL test kümesine O-04'e kadar dokunulmadı.
 
+## 4.7 E7: Karma eğitim (ek analiz)
+
+**Amaç ve protokol.** E6, ham URL ile eğitilen modellerin PhreshPhish'te çöktüğünü gösterdi (kısa yol:
+yolun varlığı). Kök neden eğitim verisinin tek biçimli olduğundan, E7 modeli PhiUSIIL'e ek olarak
+PhreshPhish'in **resmî train bölmesiyle** eğitiyor (`scripts/prepare_mixed_split.py`). PhreshPhish test
+bölmesi eğitimde veya model/ayar seçiminde kullanılmadı; ayarlar karma doğrulama kümesinden alındı.
+Ancak PhreshPhish test, E6'da zaten açılmıştı, bu nedenle E7 bağımsız bir test değil, ek analizdir ve
+`docs/final_runs.txt`'teki 11 koşuya girmez. PhiUSIIL test kümesi hiçbir yerde kullanılmadı;
+yalnızca PhreshPhish-train'den çakışan alan adlarını atmak için alan adları okundu (`mixed_split_manifest.json`).
+
+**Veri.** PhreshPhish train'den yalnızca url+etiket (19 MB, HTTP aralık okuması). PhiUSIIL'in tüm
+bölmelerinde ve PhreshPhish test'te geçen alan adları atıldı (320.126 satır), kalandan sınıf dengeli
+100.000 satır (alan adı başına en çok 20 URL) alındı: 90.140 train, 9.860 val (alan adına göre bölündü).
+
+**Sonuçlar.** Eşik 0,5; PhreshPhish test, 122.761 URL.
+
+| Model | Tohum | Parametre | Karma val makro-F1 | PhreshPhish makro-F1 | FPR | Recall | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Öğretmen | 42 | 116.898 | 0.9749 | 0.8947 | 0.084 | 0.875 | 0.956 |
+| Öğrenci (damıtmasız) | 42, 123, 2026 | 13.330 | 0.9719 ± 0.0006 | 0.878 ± 0.006 | 0.131 ± 0.020 | 0.907 | 0.953 |
+| Öğrenci (damıtılmış, T=1, α=0.5) | 42 | 13.330 | 0.9719 | 0.8896 | 0.118 | 0.914 | 0.956 |
+| *E6: öğrenci, `host` (ek analiz)* | 42, 123, 2026 | 11.618 | 0.829 ± 0.001 | 0.756 ± 0.017 | 0.210 | 0.731 | 0.815 |
+
+(Kaynaklar: `test_cross_mixed.csv`, `test_cross_mixed_teacher.csv`, `test_cross_mixed_distilled.csv`, `mixed_split_manifest.json`.)
+
+Yorum:
+1. Karma eğitim, URL'yi budamadan PhreshPhish makro-F1'ini 0.756'dan 0.878'e (öğrenci) ve 0.895'e
+   (öğretmen) çıkardı; yanlış alarm oranı 0.21'den 0.13 ve 0.08'e indi. Çöküşün kök nedeni modelin
+   kapasitesi değil eğitim verisinin dağılımıydı. Bu, aynı dağılımdan (PhreshPhish train) öğrenmenin
+   sonucudur; PhiUSIIL-only modellerle adil bir "dağılım dışı" karşılaştırma değildir.
+2. Öğretmen ile damıtmasız öğrenci arasındaki açık 0.017. Damıtılmış öğrenci (tek tohum) 0.8896 verdi;
+   aynı tohumun damıtmasızına göre +0.007, tohumlar arası sapmayla (0.006) aynı büyüklükte. Damıtma
+   burada olumlu görünüyor ama tek tohumla kanıtlanmış sayılmaz; E2'deki bulguyla (damıtma val'de fayda
+   sağlamadı) çelişmez, çünkü sorulan soru farklı (dağılım kayması).
+3. **Eşik.** Karma val'de recall ≥ 0.90 koşuluyla seçilen eşik (`select_threshold.py`; öğrenci 0.874,
+   öğretmen 0.915) dış kümede FPR'yi 0.110 → 0.042 ve 0.084 → 0.020'ye indirdi, ancak recall 0.885 → 0.792 ve
+   0.875 → 0.784'e düştü; makro-F1 değişmedi (0.886 / 0.896). Eşik yanlış alarm ile kaçırma
+   arasında bir takas sağlıyor, F1'i artırmıyor (`threshold_mixed_val.csv`). Host normalizasyonlu
+   modellerde aynı koşul val'de FPR ≈ %41 gerektirdi ve denenmedi.
+4. Sınırlılıklar: öğretmen ve damıtılmış öğrenci tek tohum; PhreshPhish test E6'da açılmıştı; yanlış
+   alarm hâlâ %8–13, tek başına kullanıma yeterli değil.
+
 ## Kaynaklar (bu bölüm için)
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
 - Sundararajan, M., Taly, A., Yan, Q. (2017). Axiomatic Attribution for Deep Networks. ICML.

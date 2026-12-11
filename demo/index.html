@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhishLens: bağlantı mercek altında</title>
+<meta name="description" content="Karakter tabanlı CNN ile URL incelemesi. Bağlantı tarayıcında işlenir, hiçbir yere gönderilmez.">
+<style>
+  :root {
+    --bg: #ecf0f4;
+    --panel: #f9fbfc;
+    --ink: #1b2733;
+    --muted: #5d6c7b;
+    --line: #cfd8e1;
+    --hot: 209, 48, 107;      /* kimlik avı yönü: ahududu */
+    --cool: 22, 127, 120;     /* meşru yönü: koyu camgöbeği */
+    --amber: #a86f00;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font: 16px/1.55 var(--sans); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+  .brand span { color: rgb(var(--hot)); }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); padding: 3px; }
+  .seg button { border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--muted);
+    padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  button:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid rgba(var(--cool), .55); outline-offset: 2px; }
+
+  h1 { font-size: clamp(28px, 4.4vw, 46px); line-height: 1.1; letter-spacing: -.025em; font-weight: 600;
+    margin: 36px 0 22px; max-width: 20ch; }
+
+  .ask { display: grid; gap: 12px; }
+  textarea { width: 100%; resize: vertical; min-height: 84px; padding: 16px 18px; font: 18px/1.5 var(--mono);
+    color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .go { border: 0; background: rgb(var(--hot)); color: #fff; font: inherit; font-weight: 600;
+    padding: 11px 22px; border-radius: 8px; cursor: pointer; }
+  .go:hover { filter: brightness(.94); }
+  .chip { border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 14px;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .chip:hover { color: var(--ink); border-color: var(--muted); }
+  .hint { color: var(--muted); font-size: 14px; margin: 0; }
+
+  .result { margin: 34px 0 0; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+  .verdict h2 { margin: 0; font-size: clamp(24px, 3.4vw, 34px); letter-spacing: -.02em; font-weight: 650; }
+  .verdict h2.hot { color: rgb(var(--hot)); } .verdict h2.cool { color: rgb(var(--cool)); } .verdict h2.mid { color: var(--amber); }
+  .verdict p { margin: 0; color: var(--muted); }
+
+  .gauge { position: relative; height: 12px; margin: 20px 0 6px; }
+  .gauge .l, .gauge .r { position: absolute; top: 0; bottom: 0; }
+  .gauge .l { left: 0; border-radius: 6px 0 0 6px; background: rgba(var(--cool), .28); } .gauge .r { right: 0; border-radius: 0 6px 6px 0; background: rgba(var(--hot), .28); }
+  .pin { position: absolute; top: -4px; width: 4px; height: 20px; margin-left: -2px; background: var(--ink); border-radius: 2px;
+    transition: left .35s ease; }
+  .scale { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+
+  .lens-title { margin: 28px 0 8px; font-size: 14px; color: var(--muted); }
+  .lens { font: 22px/2.1 var(--mono); white-space: pre-wrap; word-break: break-all; padding: 14px 16px;
+    background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  .lens .cut { color: #aab6c2; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+
+  .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .opts .t { font-size: 14px; color: var(--muted); }
+
+  .limits { margin: 40px 0 56px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; }
+  .limits h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.01em; }
+  .limits p { margin: 0 0 12px; max-width: 62ch; }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0; border-top: 1px solid var(--line); }
+  dt, dd { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  dd { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+  dt { color: var(--muted); padding-right: 16px; }
+  footer { padding: 0 0 36px; color: var(--muted); font-size: 14px; }
+  footer p { margin: 0 0 6px; max-width: 70ch; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) { .limits { grid-template-columns: 1fr; } .lens { font-size: 18px; } }
+  @media (prefers-reduced-motion: reduce) { .pin { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Phish<span>Lens</span></div>
+    <div class="seg" role="group" aria-label="Model seçimi">
+      <button type="button" data-model="small" aria-pressed="true">Küçük model</button>
+      <button type="button" data-model="large" aria-pressed="false">Büyük model</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>Bağlantıyı yapıştır, modelin hangi karaktere baktığını gör.</h1>
+
+    <section class="ask" aria-label="Bağlantı girişi">
+      <label for="url" class="hint">İncelenecek bağlantı (sayfa açılmaz, yalnızca metnine bakılır)</label>
+      <textarea id="url" spellcheck="false" autocomplete="off" placeholder="https://..."></textarea>
+      <div class="row">
+        <button type="button" class="go" id="go">İncele</button>
+        <button type="button" class="chip" data-ex="http://secure-login.account-verify.example/signin?id=48392">Şüpheli görünen örnek</button>
+        <button type="button" class="chip" data-ex="https://www.wikipedia.org/wiki/Kimlik_avı">Meşru görünen örnek</button>
+        <button type="button" class="chip" data-ex="http://192.0.2.7/bank/update-password.php">IP adresli örnek</button>
+      </div>
+    </section>
+
+    <section class="result" id="result" hidden aria-live="polite">
+      <div class="verdict">
+        <h2 id="vtext"></h2>
+        <p id="vsub"></p>
+      </div>
+      <div class="gauge" aria-hidden="true"><div class="l" id="gl"></div><div class="r" id="gr"></div><div class="pin" id="pin"></div></div>
+      <div class="scale"><span>meşru</span><span id="thrLabel"></span><span>kimlik avı</span></div>
+
+      <p class="lens-title" id="lensTitle">Her karakter tek tek gizlendiğinde karar nasıl değişiyor</p>
+      <div class="lens" id="lens" aria-label="Karakter etkileri"></div>
+      <div class="legend">
+        <span><i class="sw" style="background: rgba(var(--hot), .55)"></i>karakter kararı kimlik avına doğru itiyor</span>
+        <span><i class="sw" style="background: rgba(var(--cool), .55)"></i>meşruya doğru itiyor</span>
+        <span id="prog"></span>
+      </div>
+
+      <div class="opts">
+        <span class="t">Karar eşiği</span>
+        <div class="seg" role="group" aria-label="Eşik">
+          <button type="button" data-sens="balanced" aria-pressed="true">Dengeli</button>
+          <button type="button" data-sens="careful" aria-pressed="false">Yanlış alarmı azalt</button>
+        </div>
+        <span class="t" id="sensNote"></span>
+      </div>
+    </section>
+
+    <section class="limits" aria-label="Modelin sınırları">
+      <div>
+        <h3>Bu sonuç ne kadar güvenilir?</h3>
+        <p>Model yalnızca bağlantının metnine bakar. Sayfayı açmaz, sertifikaya veya alan adının yaşına bakmaz. Bu yüzden yanlış alarm verir ve gerçek bir tehdidi kaçırabilir.</p>
+        <p>Karakter renkleri bir açıklama yöntemidir: bir karakter modelden çıkarılınca kararın ne kadar değiştiğini gösterir. Bir nedeni değil, modelin neye yaslandığını gösterir.</p>
+        <p>Güvenlik kararı için tek başına kullanma.</p>
+      </div>
+      <div>
+        <h3 id="mname"></h3>
+        <dl id="stats"></dl>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Bağlantın bu sayfada, tarayıcında işlenir. Sunucuya gönderilmez, hiçbir yerde kaydedilmez.</p>
+    <p>YZM393 dönem projesi, Samsun Üniversitesi. Karakter tabanlı 1B CNN ve bilgi damıtma; eğitim verisi PhiUSIIL ve PhreshPhish.</p>
+  </footer>
+</div>
+
+<script src="lens.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const state = { model: "small", sens: "balanced", run: 0, loaded: {} };
+  const pct = x => "%" + (x * 100).toLocaleString("tr-TR", { maximumFractionDigits: x < .1 || x > .9 ? 1 : 0 });
+  const pTxt = p => p > 0.999 ? "%99,9'dan yüksek" : p < 0.001 ? "%0,1'den düşük" : pct(p);
+
+  function loadModel(key) {
+    if (state.loaded[key]) return Promise.resolve(state.loaded[key]);
+    return new Promise((res, rej) => {
+      const done = () => { state.loaded[key] = Lens.prepare(window.PL_MODELS[key]); res(state.loaded[key]); };
+      if (window.PL_MODELS && window.PL_MODELS[key]) return done();
+      const s = document.createElement("script");
+      s.src = "models/" + key + ".js"; s.onload = done; s.onerror = () => rej(new Error("model yüklenemedi"));
+      document.head.appendChild(s);
+    });
+  }
+
+  function statRows(meta) {
+    const rows = [["Parametre", meta.params.toLocaleString("tr-TR")],
+      ["Makro-F1 (PhreshPhish testi)", meta.phresh_f1.toLocaleString("tr-TR", { minimumFractionDigits: 2 })],
+      ["Yanlış alarm oranı", pct(meta.phresh_fpr)], ["Kimlik avı yakalama", pct(meta.phresh_recall)]];
+    $("stats").innerHTML = rows.map(r => "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>").join("");
+    $("mname").textContent = meta.label + " nasıl bir sonuç veriyor?";
+  }
+
+  function setVerdict(m, z) {
+    const p = Lens.prob(z), careful = state.sens === "careful";
+    const thr = careful ? m.meta.thr_careful : 0.5, zThr = Math.log(thr / (1 - thr));
+    const t = $("vtext"), near = Math.abs(z - zThr) < 1;
+    t.className = near ? "mid" : (z >= zThr ? "hot" : "cool");
+    t.textContent = near ? "Emin değil" : (z >= zThr ? "Kimlik avına benziyor" : "Meşru görünüyor");
+    $("vsub").textContent = "Model bu bağlantıya " + pTxt(p) + " kimlik avı olasılığı veriyor.";
+    $("pin").style.left = (Math.min(Math.max(p, 0.004), 0.996) * 100) + "%";
+    $("gl").style.width = (thr * 100) + "%"; $("gr").style.width = ((1 - thr) * 100) + "%";
+    $("thrLabel").textContent = "eşik " + pct(thr);
+    $("sensNote").textContent = careful ? "Daha az yanlış alarm, daha az yakalama." : "";
+  }
+
+  function paint(chars, contrib, cutFrom) {
+    const lens = $("lens"); lens.textContent = "";
+    chars.forEach((ch, i) => {
+      const s = document.createElement("span"), c = contrib[i];
+      s.textContent = ch;
+      if (c !== undefined && Math.abs(c) > 0.05) {
+        const a = Math.min(1, Math.pow(Math.abs(c) / 3, 0.7)) * 0.75;
+        s.style.background = "rgba(" + (c > 0 ? "209,48,107" : "22,127,120") + "," + a.toFixed(3) + ")";
+        s.title = (c > 0 ? "+" : "") + c.toFixed(2);
+      }
+      lens.appendChild(s);
+    });
+    if (cutFrom) { const k = document.createElement("span"); k.className = "cut"; k.textContent = " … (ilk " + cutFrom + " karakter incelendi)"; lens.appendChild(k); }
+  }
+
+  async function analyse() {
+    const url = $("url").value.trim();
+    if (!url) { $("url").focus(); return; }
+    const my = ++state.run;
+    let m;
+    try { m = await loadModel(state.model); } catch (e) { $("vtext").textContent = e.message; $("result").hidden = false; return; }
+    if (my !== state.run) return;
+    const { ids, chars } = Lens.encode(m, url);
+    const total = Array.from(url).length;
+    const z = Lens.logit(m, ids);
+    $("result").hidden = false; statRows(m.meta); setVerdict(m, z);
+    const contrib = new Array(chars.length);
+    paint(chars, contrib, total > chars.length ? chars.length : 0);
+    let i = 0; $("prog").textContent = "açıklama hesaplanıyor…";
+    (function step() {
+      if (my !== state.run) return;
+      const t0 = performance.now();
+      while (i < chars.length && performance.now() - t0 < 30) { contrib[i] = Lens.occlusionStep(m, ids, z, i); i++; }
+      paint(chars, contrib, total > chars.length ? chars.length : 0);
+      if (i < chars.length) { $("prog").textContent = "açıklama hesaplanıyor… " + Math.round(i / chars.length * 100) + "%"; setTimeout(step, 0); }
+      else $("prog").textContent = "";
+    })();
+    state.last = { z, m };
+  }
+
+  document.querySelectorAll("[data-model]").forEach(b => b.addEventListener("click", () => {
+    state.model = b.dataset.model;
+    document.querySelectorAll("[data-model]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    if ($("url").value.trim()) analyse(); else loadModel(state.model).then(m => statRows(m.meta)).catch(() => {});
+  }));
+  document.querySelectorAll("[data-sens]").forEach(b => b.addEventListener("click", () => {
+    state.sens = b.dataset.sens;
+    document.querySelectorAll("[data-sens]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    if (state.last) setVerdict(state.last.m, state.last.z);
+  }));
+  document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => { $("url").value = b.dataset.ex; analyse(); }));
+  $("go").addEventListener("click", analyse);
+  $("url").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); analyse(); } });
+})();
+</script>
+</body>
+</html>
