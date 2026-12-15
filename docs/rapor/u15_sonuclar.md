@@ -268,6 +268,34 @@ Yorum:
 5. Sınırlılıklar: öğretmen ve damıtılmış öğrenci tek tohum; PhreshPhish test E6'da açılmıştı; yanlış
    alarm hâlâ %7,5–13, tek başına kullanıma yeterli değil.
 
+## 4.8 E7: Gerçekçi işletme noktaları (ek analiz)
+
+Makro-F1 dengeli test kümesinde (PhreshPhish testi: 46.431 phishing, 76.330 meşru) ölçülür. Gerçek trafikte
+phishing çok nadirdir; bu yüzden aynı modeli **hedef yanlış alarm oranında (FPR)** çalıştırıp, uyarıların
+kaçta kaçının doğru olduğunu gösteriyoruz (`scripts/realistic_eval.py`, `realistic_operating_points.csv`).
+
+- Eşik yalnızca val'de seçilir: karma bölmenin PhreshPhish-train kökenli val satırlarında, FPR ≤ hedef koşulunda
+  en yüksek recall'u veren eşik. Seçilen sabit eşik dış kümeye yalnızca uygulanır (arama dış kümede yapılmaz).
+- Precision, phishing oranı π için `recall·π / (recall·π + FPR·(1-π))` ile hesaplanır.
+- Modeller: mixed300k öğretmen ve öğrenci (tek tohum; PhreshPhish testi bu karardan önce de açılmıştı).
+
+| Hedef FPR | Dış küme FPR (öğr. / öğrt.) | Dış küme recall (öğr. / öğrt.) | Precision, 1:100 (öğr. / öğrt.) | Precision, 1:1000 (öğr. / öğrt.) |
+|---|---|---|---|---|
+| %5 | 0.063 / 0.061 | 0.874 / 0.877 | 0.123 / 0.128 | 0.014 / 0.014 |
+| %2 | 0.031 / 0.025 | 0.811 / 0.814 | 0.211 / 0.246 | 0.026 / 0.031 |
+| %1 | 0.017 / 0.012 | 0.759 / 0.763 | 0.312 / 0.394 | 0.043 / 0.061 |
+| %0.5 | 0.008 / 0.006 | 0.704 / 0.708 | 0.459 / 0.540 | 0.078 / 0.104 |
+| %0.1 | 0.002 / 0.002 | 0.562 / 0.591 | 0.782 / 0.758 | 0.262 / 0.236 |
+
+Bulgular:
+1. Val'de seçilen FPR dış kümede yaklaşık 1,2–2 kat daha yüksek çıkıyor (örneğin hedef %1 → %1,2–1,7); eşik
+   dağılım kaymasına karşı tam korunmuyor.
+2. FPR %0,1'e indiğinde recall yaklaşık %56–59'a düşüyor. Yani model bu noktada phishing'in yarısından çoğunu yakalıyor,
+   ama kalanı kaçırıyor.
+3. Gerçek orana yakın bir trafikte (1000 URL'de 1 phishing) uyarıların yalnızca yaklaşık dörtte biri doğru
+   (FPR %0,1 noktasında precision 0.24–0.26). Bu yüzden tek başına bir engelleyici olarak kullanılamaz;
+   katmanlı sistemde ilk filtre olarak anlamlıdır.
+
 ## Kaynaklar (bu bölüm için)
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
 - Sundararajan, M., Taly, A., Yan, Q. (2017). Axiomatic Attribution for Deep Networks. ICML.
