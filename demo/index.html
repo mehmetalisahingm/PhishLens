@@ -49,6 +49,7 @@
   .hint { color: var(--muted); font-size: 14px; margin: 0; }
 
   .result { margin: 34px 0 0; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .popnote { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: rgba(var(--cool), .12); color: #0f5a55; font-size: 14px; line-height: 1.5; }
   .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
   .verdict h2 { margin: 0; font-size: clamp(24px, 3.4vw, 34px); letter-spacing: -.02em; font-weight: 650; }
   .verdict h2.hot { color: rgb(var(--hot)); } .verdict h2.cool { color: rgb(var(--cool)); } .verdict h2.mid { color: var(--amber); }
@@ -110,6 +111,7 @@
     </section>
 
     <section class="result" id="result" hidden aria-live="polite">
+      <p class="popnote" id="popnote" hidden></p>
       <div class="verdict">
         <h2 id="vtext"></h2>
         <p id="vsub"></p>
@@ -156,6 +158,7 @@
 </div>
 
 <script src="lens.js"></script>
+<script src="popular.js"></script>
 <script>
 (function () {
   "use strict";
@@ -173,6 +176,15 @@
       s.src = "models/" + key + ".js"; s.onload = done; s.onerror = () => rej(new Error("model yüklenemedi"));
       document.head.appendChild(s);
     });
+  }
+
+  function popularHost(url) {
+    try {
+      const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : "https://" + url);
+      if (u.username || u.password) return "";
+      const h = u.hostname.toLowerCase().replace(/^www\./, "");
+      return window.PL_POPULAR && window.PL_POPULAR.has(h) ? h : "";
+    } catch (e) { return ""; }
   }
 
   function statRows(meta) {
@@ -222,6 +234,9 @@
     const total = Array.from(url).length;
     const z = Lens.logit(m, ids);
     $("result").hidden = false; statRows(m.meta); setVerdict(m, z);
+    const pn = $("popnote"), host = popularHost(url);
+    pn.hidden = !host;
+    if (host) pn.textContent = host + " Tranco'nun en popüler 5.000 sitesi arasında. Gerçek sistemlerde bu tür bilinen siteler modelden önce ayrı bir katmanla (beyaz liste) süzülür. Model bu alan adını tanımıyor olabilir; aşağıdaki sonuç yalnızca modelin ham çıktısıdır.";
     const contrib = new Array(chars.length);
     paint(chars, contrib, total > chars.length ? chars.length : 0);
     let i = 0; $("prog").textContent = "açıklama hesaplanıyor…";

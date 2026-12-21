@@ -39,6 +39,8 @@ def main():
     ap.add_argument("--T", type=float, default=None)
     ap.add_argument("--alpha", type=float, default=None)
     ap.add_argument("--name", default=None)
+    ap.add_argument("--neg-weight", type=float, default=None,
+                    help="meşru (0) sınıfın kayıp ağırlığı; yanlış alarmı doğrudan cezalandırır (damıtmayla birlikte kullanılmaz)")
     ap.add_argument("--normalize", choices=NORMALIZE_LEVELS, default=None,
                     help="URL kısa yol azaltma: none | basic (şema, www., sondaki /) | host (yalnızca alan adı)")
     a = ap.parse_args()
@@ -81,6 +83,10 @@ def main():
         for p in teacher.parameters():
             p.requires_grad_(False)
         loss_fn = make_distill_loss(cfg["distill"]["temperature"], cfg["distill"]["alpha"])
+
+    if a.neg_weight is not None:
+        assert not a.distill, "--neg-weight damıtmayla birlikte kullanılmaz"
+        loss_fn = torch.nn.CrossEntropyLoss(weight=torch.tensor([a.neg_weight, 1.0], device=dev))
 
     t0 = time.time()
     hist = train_model(model, tl, vl, cfg, dev, run / "best.pt", loss_fn=loss_fn, teacher=teacher)
