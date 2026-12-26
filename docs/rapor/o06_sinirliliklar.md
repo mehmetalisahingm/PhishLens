@@ -1,7 +1,8 @@
 # Rapor 3: Sınırlılıklar, sonuç, yapay zekâ beyanı (O-06 taslağı)
 
 > **Durum:** Taslak (ortak bölüm; ikimiz de okuyup düzelteceğiz). Sayılar doğrulama kümesindendir;
-> test sonuçlarına bağlı cümleler `[TEST]` ile işaretlidir ve test değerlendirmesinden (O-04) sonra doldurulacaktır.
+> test sonuçları O-04'te (18 Aralık) girildi; "Test" etiketli sayılar `results/tables/test_final.csv` ve
+> `test_cross_students.csv` dosyalarındandır.
 
 ## 5. Sınırlılıklar
 
@@ -10,7 +11,8 @@
 - **Damıtma beklenen iyileşmeyi sağlamadı.** Proje önerisinde damıtılmış öğrencinin damıtmasız öğrenciyi
   geçmesi bekleniyordu. Üç tohumda iki öğrencinin doğrulama makro-F1'i aynıdır (0.99748); tohum başına
   farklar +0.00015, −0.00015 ve 0.00000'dır. Yalnızca PR-AUC'de küçük ama tutarlı bir fark vardır
-  (+0.00013 ± 0.00005). `[TEST]`
+  (+0.00013 ± 0.00005). Test kümesinde de aynı: makro-F1 0.99925 (damıtılmış) ve 0.99924 (damıtmasız); PR-AUC
+  farkı da yok (0.99961 / 0.99961).
 - **Sıcaklık seçimi anlamlı değildir.** T ∈ {1, 2, 4} arasındaki fark (en fazla 0.00009) tohum gürültüsünün
   altındadır. T = 1, önceden belirlenen "en yüksek doğrulama makro-F1'i" kuralıyla seçildi; bu seçimin
   farklı bir tohumda değişmesi muhtemeldir.
@@ -43,7 +45,7 @@ E6 bu yanlılığın etkisini doğrudan gösterdi (Bölüm 4.6). PhiUSIIL'de eğ
 meşru URL'lerin neredeyse tamamını kimlik avı saydı: makro-F1 0.254 (doğrulamada 0.9976), FPR ≈ 1.0,
 ROC-AUC 0.48–0.59. PhreshPhish'te meşru URL'lerin çoğunun yolu olduğundan, PhiUSIIL'de öğrenilen "yol varsa
 kimlik avı" kuralı orada çöküyor. Bu hipotezi PhreshPhish sonuçlarını görmeden önce yazmıştık (Bölüm 4.5
-ve bu bölümün ilk sürümü); test hipotezi doğruladı. Öğrencilerin E6 sonuçları O-04'te alınacak. `[TEST]`
+ve bu bölümün ilk sürümü); test hipotezi doğruladı. Öğrenciler de aynı biçimde çöktü (test: makro-F1 0.255, FPR ≈ 0.999); damıtma bu çöküşü düzeltmedi.
 
 ### 5.4 Ek analizler ve protokol
 
@@ -88,10 +90,23 @@ Hiçbir kimlik avı URL'sine ağ isteği gönderilmedi; bütün analizler dize �
 sunumdaki örneklerde alan adları, yoldaki e-postalar ve gömülü adresler maskelendi. Model bir araştırma
 prototipidir; Bölüm 5.2'deki kısa yol nedeniyle tek başına bir güvenlik kararında kullanılmamalıdır.
 
+### 5.9 Gerçek sitelerde yanlış alarm
+
+PhreshPhish'e göre karma eğitimde yanlış alarm %7,5–13 aralığında kalıyor (Bölüm 4.7). Demoda elle denenen
+meşru sitelerin bir kısmında (küçük/bilinmeyen alan adı, marka kelimesi içeren alan adı, uygulama paneli URL'si)
+model yüksek kimlik avı olasılığı verdi (Bölüm 4.8). Eğitim verisini genişleten üç deneme (FineWeb yollu URL'ler,
+Tranco kök URL'leri, daha büyük model) bunu tam gidermedi. PhreshPhish tabanlı sayılar da iyimser olabilir:
+PhreshPhish'in meşru kısmı da toplama yanlılığı taşır. Bu nedenle model tek başına bir güvenlik kararında
+kullanılmamalıdır; en fazla ikinci bir sinyal olarak anlamlıdır. Gerçek sistemler popüler alan adlarını modelden
+önce ayrı bir beyaz listeyle süzer; demoda Tranco ilk 5.000 için böyle bir katman var (açılıp kapatılabilir),
+ama değerlendirme sayılarına girmez ve listede olmayan meşru siteler (küçük, bilinmeyen alan adları, alt alan
+adları) yine yanlış alarm verir. Ek olarak hatanın bir kısmı `www.` ve `http://` gibi biçim işaretlerinden
+geliyor (Bölüm 4.8); bunu kırmayı deneyen eğitim PhreshPhish başarımını düşürdü.
+
 ## 6. Sonuç
 
 - Alan adı bazlı sızıntısız bölmede karakter tabanlı CNN'ler doğrulama makro-F1'inde ~0.9975'e ulaştı;
-  TF-IDF + LR'yi yalnızca ~0.001 geçtiler. `[TEST]`
+  TF-IDF + LR'yi yalnızca ~0.001 geçtiler. Test kümesinde (PhiUSIIL) makro-F1 ≈ 0.9992–0.9993; TF-IDF + LR 0.9987.
 - 12 bin parametreli öğrenci, 114 bin parametreli öğretmenle neredeyse aynı başarıyı (fark ~0.0001)
   9,5 kat daha küçük ve ~5 kat daha hızlı bir modelle sağlıyor. Pratik açıdan küçük model yeterlidir.
 - Bilgi damıtma bu veri setinde makro-F1'i iyileştirmedi; nedeni tavan etkisidir: öğrencinin kapatacağı
@@ -100,7 +115,7 @@ prototipidir; Bölüm 5.2'deki kısa yol nedeniyle tek başına bir güvenlik ka
   geldiğini gösterdi. Bu bulgu, yüksek skorların veri toplama biçimini yansıttığını ortaya koyuyor.
 - İkinci veri setinde (PhreshPhish, E6) öğretmenlerin makro-F1'i 0.9976'dan 0.254'e düştü; meşru URL'lerin
   neredeyse tamamı kimlik avı sayıldı. Kısa yol gerçek genellemeyi bozuyor. Girdi alan adına indirgenince
-  genelleme artıyor (0.756), ama basit bir TF-IDF + LR de aynı düzeye ulaşıyor (ek analiz). `[TEST: öğrenciler]`
+  genelleme artıyor (0.756), ama basit bir TF-IDF + LR de aynı düzeye ulaşıyor (ek analiz). Öğrenciler de PhreshPhish'te öğretmenler gibi çöktü (makro-F1 0.255).
 - **Gelecek çalışma:** biçim dengelenmiş bir veri seti (meşru URL'lerde yol ve `http` örnekleri), zamana
   göre bölme, damıtmanın daha zor bir veri setinde ya da daha büyük bir öğretmen–öğrenci açığında denenmesi.
 

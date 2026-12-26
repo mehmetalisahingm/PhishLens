@@ -39,6 +39,8 @@ def main():
     ap.add_argument("--T", type=float, default=None)
     ap.add_argument("--alpha", type=float, default=None)
     ap.add_argument("--name", default=None)
+    ap.add_argument("--neg-weight", type=float, default=None,
+                    help="meşru (0) sınıfın kayıp ağırlığı; yanlış alarmı doğrudan cezalandırır (damıtmayla birlikte kullanılmaz)")
     ap.add_argument("--normalize", choices=NORMALIZE_LEVELS, default=None,
                     help="URL kısa yol azaltma: none | basic (şema, www., sondaki /) | host (yalnızca alan adı)")
     a = ap.parse_args()
@@ -50,6 +52,7 @@ def main():
     if a.split_file: cfg["data"]["split_file"] = a.split_file
     if a.T is not None: cfg["distill"]["temperature"] = a.T
     if a.alpha is not None: cfg["distill"]["alpha"] = a.alpha
+    if a.neg_weight is not None: cfg["train"]["neg_weight"] = a.neg_weight   # result.json'a yazılsın
     set_seed(a.seed)
     dev = get_device()
 
@@ -58,6 +61,7 @@ def main():
     name = a.name or f"{kind}_{split_tag}_L{cfg['data']['max_len']}_s{a.seed}"
     if a.distill and not a.name: name += f"_T{cfg['distill']['temperature']:g}_a{cfg['distill']['alpha']:g}"
     if norm != "none" and not a.name: name += f"_norm-{norm}"
+    if a.neg_weight is not None and not a.name: name += f"_nw{a.neg_weight:g}"
     run = Path("runs") / name; run.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_parquet(cfg["data"]["split_file"])
@@ -81,6 +85,10 @@ def main():
         for p in teacher.parameters():
             p.requires_grad_(False)
         loss_fn = make_distill_loss(cfg["distill"]["temperature"], cfg["distill"]["alpha"])
+
+    if a.neg_weight is not None:
+        assert not a.distill, "--neg-weight damıtmayla birlikte kullanılmaz"
+        loss_fn = torch.nn.CrossEntropyLoss(weight=torch.tensor([a.neg_weight, 1.0], device=dev))
 
     t0 = time.time()
     hist = train_model(model, tl, vl, cfg, dev, run / "best.pt", loss_fn=loss_fn, teacher=teacher)

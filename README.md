@@ -82,8 +82,22 @@ results/         rapora girecek tablolar ve şekiller (git'te)
 
 ## Sonuçlar
 
-Test kümesi (O-04) henüz açılmadı; aşağıdaki sayılar **doğrulama (val)** kümesindendir ve değişirse
-`results/tables/` altındaki CSV/JSON dosyalarından yeniden üretilir. Test sonuçları O-04'ten sonra eklenecek.
+Test kümesi O-04'te (18 Aralık) tek seferde açıldı. Önce **test** tablosu, sonra doğrulama (val) sayıları
+verilir; hepsi `results/tables/` altındaki CSV/JSON dosyalarından yeniden üretilir.
+
+**Test, PhiUSIIL, alan adına göre bölme, 3 tohum (ortalama ± std; eşik 0.5).**
+
+| Model | Parametre | Makro-F1 | Kimlik avı recall | FPR | PR-AUC |
+|---|---|---|---|---|---|
+| Çoğunluk sınıfı | – | 0.3569 | 0.0000 | 0.0000 | 0.4451 |
+| TF-IDF + LR (baseline) | – | 0.9987 | 0.9972 | 0.0000 | 0.9997 |
+| Öğretmen CNN | 114.306 | 0.99928 ± 0.00003 | 0.99848 ± 0.00004 | 0.00007 ± 0.00003 | 0.99962 ± 0.00004 |
+| Öğrenci, damıtmasız | 12.034 | 0.99924 ± 0.00004 | 0.99850 ± 0.00004 | 0.00015 ± 0.00009 | 0.99961 ± 0.00004 |
+| Öğrenci, damıtılmış (T=1, α=0.5) | 12.034 | 0.99925 ± 0.00008 | 0.99848 ± 0.00007 | 0.00012 ± 0.00016 | 0.99961 ± 0.00001 |
+
+Kaynak: `test_final.csv`, `baseline_split_domain_test.json`. Üç model türü arasındaki fark tohum gürültüsü
+düzeyinde; damıtma testte de fark yaratmadı. Dış küme (PhreshPhish) sonuçları için aşağıdaki E6 bölümüne bakın.
+Aşağıdaki sayılar **doğrulama (val)** kümesindendir.
 
 **Doğrulama, alan adına göre bölme, 3 tohum (ortalama ± std).**
 
@@ -108,6 +122,8 @@ iniyor, kesilen URL oranı %0.36 → %1.29 (`e3_split_protocol.csv`, `e4_maxlen.
 | Model | PhiUSIIL val makro-F1 | PhreshPhish makro-F1 |
 |---|---|---|
 | Öğretmen (3 tohum) | 0.9976 | 0.254 ± 0.000 |
+| Öğrenci, damıtmasız (3 tohum) | 0.9975 | 0.255 ± 0.001 |
+| Öğrenci, damıtılmış (3 tohum) | 0.9975 | 0.255 ± 0.000 |
 | Öğrenci, alan adı normalizasyonlu (3 tohum) (ek analiz) | 0.829 ± 0.001 | 0.756 ± 0.017 |
 | TF-IDF + LR, alan adı normalizasyonlu (ek analiz) | 0.829 | 0.776 |
 
@@ -121,6 +137,11 @@ Ayrıntı ve protokol notu (PhreshPhish test kümesinden önce açıldı): `docs
 0.878 ± 0.006 makro-F1 (FPR 0.13), öğretmen 0.895 (FPR 0.08) alıyor; E6'daki 0.756'ya göre belirgin
 iyileşme, ama PhreshPhish test E6'da açılmıştı ve bu koşular `final_runs.txt`'e girmiyor.
 Ayrıntı: `docs/rapor/u15_sonuclar.md` §4.7.
+
+**Bilinen sınırlılık.** Karma eğitimde bile PhreshPhish'te yanlış alarm %7,5–13; demoda elle denenen bazı
+meşru sitelerde (küçük/bilinmeyen alan adı, marka kelimeli alan adı, uygulama paneli URL'si) model yüksek
+kimlik avı olasılığı veriyor (nedenin bir kısmı `www.`/`http://` gibi biçim işaretleri). FineWeb, Tranco ve `www.`/şema rastgeleleştirmesiyle veriyi değiştiren dört deneme bunu tam gidermedi; demo bunun için ayrı bir beyaz liste katmanı içeriyor (model sayılarına girmez)
+(`docs/rapor/u15_sonuclar.md` §4.8). Model tek başına güvenlik kararı için değil, ikinci sinyal olarak anlamlı.
 
 **Şekiller.** `results/figures/`: eğitim eğrileri (`teacher_training_curves.png`, `val_curves_teacher.png`),
 karmaşıklık matrisi ve PR eğrisi (`make_figures.py`, şimdilik val). Rapor/sunum ayrımı O-04 sonrası, test

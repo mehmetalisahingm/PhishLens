@@ -1,9 +1,9 @@
 # Rapor 2: Sonuçlar, damıtma, XAI, verimlilik (U-15 taslağı)
 
-> **Durum:** Taslak. Bu bölümdeki tüm sayılar **doğrulama** kümesindendir. Test kümesi sonuçları
-> tek seferlik test değerlendirmesinden (O-04) sonra `[TEST]` ile işaretli yerlere girecek;
-> doğrulama sayıları o zaman "model seçimi" bağlamında kalacak. Test sonuçlarına bakıldıktan sonra
-> hiçbir ayar değiştirilmeyecek.
+> **Durum:** Test kümesi sonuçları girildi (O-04, 18 Aralık). Aksi belirtilmedikçe tablolardaki sayılar
+> **doğrulama** kümesindendir ("model seçimi"); test sayıları "Test" etiketiyle ayrıca verilir. Test
+> sonuçlarına bakıldıktan sonra `docs/final_runs.txt`'teki 11 koşunun hiçbir ayarı değiştirilmedi.
+> Test sonrasında yapılan çalışmalar (§4.7 ve §4.8) ek analizdir.
 
 Ortak düzen: alan adı (eTLD+1) bazlı sızıntısız bölme, `max_len` = 256, tohumlar 42, 123, 2026,
 ortalama ± standart sapma (ddof = 1). Etiket: 1 = kimlik avı, 0 = meşru.
@@ -22,7 +22,24 @@ ortalama ± standart sapma (ddof = 1). Etiket: 1 = kimlik avı, 0 = meşru.
 Damıtmada yalnızca tohum 42 öğretmeni kullanıldı. Öğretmen ile öğrenciler arasındaki makro-F1 farkı
 ~0.0001'dir; damıtılmış öğrencinin PR-AUC'si (0.99858) öğretmeninkinden (0.99849) bile biraz yüksektir.
 
-`[TEST]` Aynı tablo test kümesi için (`results/tables/test_final.csv`, M-13).
+**Test (PhiUSIIL, alan adına göre bölme, eşik 0.5; `results/tables/test_final.csv`, `baseline_split_domain_test.json`).**
+
+| Model | Makro-F1 | Kimlik avı recall | FPR | PR-AUC | FP | FN |
+|---|---|---|---|---|---|---|
+| Çoğunluk sınıfı | 0.3569 | 0.0000 | 0.0000 | 0.4451 | 0 | 16.221 |
+| TF-IDF + lojistik regresyon (C = 10) | 0.9987 | 0.9972 | 0.0000 | 0.9997 | 0 | 45 |
+| Öğretmen CNN (3 tohum) | 0.99928 ± 0.00003 | 0.99848 ± 0.00004 | 0.00007 ± 0.00003 | 0.99962 ± 0.00004 | 1 / 2 / 1 | 24 / 25 / 25 |
+| Öğrenci CNN, damıtmasız (3 tohum) | 0.99924 ± 0.00004 | 0.99850 ± 0.00004 | 0.00015 ± 0.00009 | 0.99961 ± 0.00004 | 2 / 2 / 5 | 24 / 25 / 24 |
+| Öğrenci CNN, damıtılmış (3 tohum) | 0.99925 ± 0.00008 | 0.99848 ± 0.00007 | 0.00012 ± 0.00016 | 0.99961 ± 0.00001 | 6 / 1 / 0 | 24 / 26 / 24 |
+
+(Test kümesi 36.440 URL: 20.219 meşru, 16.221 kimlik avı. Tohum sırası 42 / 123 / 2026, std ddof = 1.)
+
+Test sonuçları doğrulamayla aynı tabloyu veriyor ve hatalar birkaç URL düzeyinde: üç model türü de 24–26
+kimlik avı URL'sini kaçırıyor ve 0–6 meşru URL'ye yanlış alarm veriyor. Modeller arasındaki fark (≤ 0.0001)
+tohumlar arası oynamayla aynı büyüklükte. Doğrulamadan farklı olarak CNN'lerin TF-IDF + LR'ye üstünlüğü
+~0.0006 (doğrulamada ~0.001); fark tek bir veri setinde bu büyüklükte olduğundan CNN'in kesin üstünlüğü olarak
+okunmamalı. Kaçırılan kimlik avı sayısı (24–26) üç model türünde ve tüm tohumlarda neredeyse aynı; bu, kalan hataların
+mimariden çok URL'lerin kendisinden kaynaklandığına işaret ediyor olabilir, ama bu bir hipotezdir (hata analizi: M-14).
 
 **Yorum.** Bütün öğrenilen modeller doğrulama makro-F1'inde 0.996–0.998 aralığında; aralarındaki
 farklar tohumlar arası oynamayla (~0.0001) aynı büyüklükte. Karakter tabanlı CNN'ler TF-IDF + LR'yi
@@ -76,7 +93,11 @@ hafifçe düzeltiyor ama 0.5 eşiğindeki kararları değiştirmiyor. Bunun nede
 arasındaki açığın zaten ~0.0002 olmasıdır: öğrenci, damıtma olmadan da öğretmenin seviyesine ulaşıyor ve
 damıtmanın kapatabileceği bir boşluk kalmıyor.
 
-`[TEST]` Damıtılmış ve damıtmasız öğrencinin test kümesi karşılaştırması.
+**Test karşılaştırması** (`results/tables/test_final.csv`): damıtılmış öğrenci makro-F1 0.99925 ± 0.00008,
+damıtmasız öğrenci 0.99924 ± 0.00004; fark +0.00001, tohum gürültüsünün çok altında. PR-AUC aynı
+(0.99961 / 0.99961; doğrulamadaki tutarlı +0.00013 PR-AUC avantajı testte görülmedi). Yani damıtmanın
+doğrulamada makro-F1'e etkisi olmadığı sonucu testte de aynen geçerli ve PR-AUC avantajı da test kümesinde
+tekrarlanmadı. Öğretmen ile öğrenciler arasındaki test farkı yalnızca 0.00003–0.00004.
 
 ## 4.3 E3 ve E4
 
@@ -101,6 +122,13 @@ koşuldu; fark bu nedenle yön göstergesi olarak okunmalı, kesin etki büyükl
 |---|---|---|---|---|
 | 256 | %0.36 | 0.99761 | 0.99449 | 43.5 |
 | 128 | %1.29 | 0.99755 | 0.99442 | 22.2 |
+
+**Test (tek tohum 42).** E3: rastgele bölmenin öğretmeni kendi test kümesinde 0.99809 (recall 0.99629), alan
+adı bölmesinin öğretmeni kendi test kümesinde 0.99931 alıyor; TF-IDF + LR için 0.99739 ve 0.99875
+(`test_final.csv`, `baseline_split_random_test.json`). Doğrulamada rastgele bölme önde çıkmıştı, testte
+yön tersine döndü. İki test kümesi farklı URL kümeleridir (rastgele bölmede aynı alan adı hem eğitimde hem
+testte olabilir), ve her fark tek tohuma dayanıyor; bu nedenle E3'ten bölme protokolünün etkisi hakkında
+kesin bir sonuç çıkarmıyoruz. E4: `max_len` = 128 ve 256 testte aynı makro-F1'i veriyor (0.99931, tek tohum).
 
 128'e düşürmek makro-F1'i yalnızca 0.00006 azaltıyor (tek tohum, önemsiz fark), kesilen URL oranı
 %1.29'a çıkıyor ve eğitim süresi yaklaşık yarıya iniyor. Süre karşılaştırması indikatiftir: iki koşu
@@ -177,11 +205,12 @@ PhreshPhish sonuçlarından (21:28) önce commit'lendi. O sürümde sayısal bir
 | Model | Makro-F1 | ROC-AUC | PR-AUC | FPR | Kimlik avı recall |
 |---|---|---|---|---|---|
 | Öğretmen | 0.254 ± 0.000 | 0.546 ± 0.058 | 0.419 ± 0.045 | 1.000 ± 0.000 | 0.901 ± 0.001 |
-| Öğrenci, damıtmasız | `[TEST: O-04]` | | | | |
-| Öğrenci, damıtılmış (T = 1) | `[TEST: O-04]` | | | | |
+| Öğrenci, damıtmasız (3 tohum) | 0.255 ± 0.001 | 0.531 ± 0.053 | 0.424 ± 0.060 | 0.999 ± 0.001 | 0.899 ± 0.001 |
+| Öğrenci, damıtılmış (T = 1, 3 tohum) | 0.255 ± 0.000 | 0.544 ± 0.059 | 0.440 ± 0.073 | 0.999 ± 0.000 | 0.900 ± 0.001 |
 | TF-IDF + LR (normalizasyonsuz) | 0.346 | 0.695 | – | 0.903 | 0.886 |
 
-Öğretmenler PhreshPhish'teki meşru URL'lerin neredeyse tamamını (76.330'un 76.300'den fazlasını) kimlik avı
+Öğrenciler de öğretmenlerle aynı biçimde çöküyor: damıtma bu çöküşü düzeltmiyor (makro-F1 0.255, FPR ≈ 0.999,
+ROC-AUC 0.53–0.54; `results/tables/test_cross_students.csv`). Öğretmenler PhreshPhish'teki meşru URL'lerin neredeyse tamamını (76.330'un 76.300'den fazlasını) kimlik avı
 sayıyor: FPR ≈ 1.0, ROC-AUC şans düzeyine yakın (0.48–0.59). Doğrulamadaki 0.9976 makro-F1 bu veri
 setinde 0.254'e düşüyor. Bunun nedeni Bölüm 4.5'teki kısa yolla örtüşüyor: PhiUSIIL'de meşru URL'lerin
 hiçbirinde yol yokken PhreshPhish'te meşru URL'lerin yaklaşık %90'ında yol var (`results/tables/format_stats.csv`, `scripts/format_stats.py`; PhiUSIIL için yalnızca train+val kullanıldı);
@@ -217,7 +246,7 @@ Yorum:
 kümede erken değerlendirildi. Bu nedenle: (i) teste giren 11 koşu (`docs/final_runs.txt`) PhreshPhish
 sonucundan sonra değiştirilmedi; E6'nın ana sonucu bu listenin ilk 9 koşusudur. (ii) Normalizasyon
 modelleri yukarıda yalnızca ek analiz olarak raporlandı. (iii) Öğrencilerin E6 sonuçları PhiUSIIL testiyle
-birlikte, test gününde (O-04) alınacak. (iv) PhiUSIIL test kümesine O-04'e kadar dokunulmadı.
+birlikte, test gününde (O-04) alındı. (iv) PhiUSIIL test kümesine O-04'e kadar dokunulmadı.
 
 ## 4.7 E7: Karma eğitim (ek analiz)
 
@@ -267,6 +296,65 @@ Yorum:
    --audit results/tables/mixed300k_split_manifest.json` (süzmeden sonra 166.278 ek satır kalır).
 5. Sınırlılıklar: öğretmen ve damıtılmış öğrenci tek tohum; PhreshPhish test E6'da açılmıştı; yanlış
    alarm hâlâ %7,5–13, tek başına kullanıma yeterli değil.
+
+## 4.8 E7 ve E8: gerçekçi işletme noktası ve gerçek-site denemesi (ek analiz)
+
+Bu bölümdeki bütün sonuçlar **ek analizdir**: PhreshPhish test kümesi E6'da açıldığından ve aşağıdaki kararların
+çoğu o kümenin sonuçları görüldükten sonra alındığından, buradaki sayılar bağımsız test sonucu sayılmaz.
+
+**Gerçekçi işletme noktası** (`scripts/realistic_eval.py`; `results/tables/realistic_operating_points_300k_*.csv`).
+Eşik, karma doğrulama kümesinde (PhreshPhish train kaynaklı satırlar) hedef FPR'ye göre seçilip PhreshPhish
+test'e uygulandı. Kimlik avı oranı π olan bir trafikte kesinlik = recall·π / (recall·π + FPR·(1−π)). Üç
+tohumlu öğrenci topluluğu (olasılık ortalaması, `mixed300k`) tek öğrencilerden daha iyi: makro-F1 0.9135 (tek
+öğrenciler 0.897–0.907, ortalama ≈ 0.902), FPR 0.072, recall 0.903.
+
+| Hedef FPR (val) | Dış kümede FPR | Dış kümede recall | Kesinlik (π = 0.5) | (π = 0.1) | (π = 0.01) | (π = 0.001) |
+|---|---|---|---|---|---|---|
+| %5 | %5.9 | %89.4 | 0.938 | 0.628 | 0.133 | 0.015 |
+| %1 | %1.5 | %78.9 | 0.981 | 0.852 | 0.344 | 0.049 |
+| %0.1 | %0.09 | %57.8 | 0.999 | 0.987 | 0.871 | 0.401 |
+
+Yorum: yanlış alarmı %0,1 düzeyine indirmek recall'u %58'e düşürüyor; çok seyrek kimlik avı oranlarında
+(π = 0.001) kesinlik en iyi noktada bile ≈ 0.40. Yani sistem tek başına bir engelleme kararı için değil, ikinci
+bir sinyal ya da inceleme kuyruğu için uygun. Negatif sınıfa 3 kat kayıp ağırlığı vermek (`--neg-weight 3`)
+öğrenciyi kötüleştirdi (PhreshPhish makro-F1 0.888), bu yöntem bırakıldı (`test_cross_mixed300k_seeds_negw3.csv`).
+
+**Gerçek-site duman testi** (`scripts/check_sites.py`; 20 elle seçilmiş meşru ve 7 kimlik avı benzeri URL;
+istatistiksel kanıt değil, küçük bir örnek). Demoda kullanıcının denediği meşru sitelerde yüksek yanlış alarm
+görüldü: `mehmetalisahin.com.tr` (küçük, bilinmeyen alan adı), `instagram.com` (marka kelimesi), uygulama
+panelleri (`work.mercor.com/home?tab=...`), `google.com/search?q=a`. Nedeni eğitim verisinin dar olması:
+meşru URL'ler ağırlıkla kök sayfa ve haber/içerik sitelerinden geliyor. Üç deneme yapıldı (hepsi PhreshPhish
+test kümesi etkisi altında):
+
+| Deneme | Eklenen meşru veri | PhreshPhish makro-F1 | Gözlem |
+|---|---|---|---|
+| `mixed300k` (öğrenci) | – | 0.903 | `mehmetalisahin.com.tr` 1.00, `mercor` 1.00, `google.com/search` 0.99 |
+| `wide` (öğrenci) | FineWeb yollu URL'ler (~144 bin) + taze kimlik avı (Phishing.Database, ~144 bin) | 0.906 | `google.com/search` 0.02, `mercor` 0.48, `youtube` 0.43; kök URL'ler (`mehmetalisahin`, `example.org`) hâlâ ≈ 1.00 |
+| `wide2` (öğrenci) | + Tranco 3 bin–1 milyon arası kök URL'ler (~81 bin) | 0.872 | `example.org` 0.20, `youtube` 0.03; `github`, `medium`, `mail.google.com`, `instagram.com` hâlâ yüksek, recall %92 → %82 |
+| `wide2` (öğretmen, 4 epoch'ta kesildi) | aynı | 0.867 | bazı siteler düzeldi, `youtube` 0.61 ve `accounts.google.com` 0.92 kötüleşti |
+| `wide3` (öğrenci) | `wide2` + eğitim satırlarının %80'inde `www.` ve `http/https` etiketten bağımsız rastgeleleştirildi (`prepare_aug_split.py`) | 0.857 | `www.` etkisi daraldı, genel tablo düzelmedi (aşağıya bak) |
+
+Her denemede 7 kimlik avı benzeri URL'nin tamamı yakalandı (0.99–1.00). Hiçbir deneme meşru örneklerin
+tamamını düzeltmedi; her biri bir sınıfı iyileştirirken başkasını bozdu. Örnek sayısı küçük olduğundan tek
+tek siteler arasındaki dalgalanma anlamlı bir fark olarak okunmamalı. Sonuç: bu veri ve bu modelle bilinen büyük
+sitelerde (marka, uygulama paneli) ve küçük/bilinmeyen alan adlarında yanlış alarm sorunu çözülmedi.
+**Neden: `www.` ve şema kısa yolu.** `wide2` modelini sorgulayarak hatanın bir kısmının URL başındaki `www.` ve
+`http://` işaretlerinden geldiğini ölçtük. Eğitim verisinde `www.` olan URL'lerin %19'u, olmayanların %57'si
+kimlik avı (PhiUSIIL'de meşru URL'lerin %100'ünde `www.` var). Meşru doğrulama URL'lerinde yanlış alarm
+`www.` yokken %8.8, varken %0.9; aynı site `www.`'li ve `www.`'siz sorulunca olasılık çok değişiyor
+(`mehmetalisahin.com.tr` 0.77 → 0.07, `example.org` 0.20 → 0.006, `youtube.com/watch?v=...` 0.87 → 0.03).
+`wide3` bu farkı daralttı (`mehmetalisahin.com.tr` 0.62 → 0.31) ama meşru yanlış alarmı düzeltmedi (`www.` yokken
+%8.4, varken %2.9; kimlik avı yakalama %88.9 → %85.8) ve PhreshPhish makro-F1'ini 0.857'ye düşürdü
+(FPR %10.3, recall %81; `test_cross_wide3_student.csv`). Sonuç: `www.`/şema kısa yolu hatanın yalnızca bir parçası.
+
+**Beyaz liste katmanı (demo).** Dördüncü denemeden sonra model değiştirilmedi; bunun yerine demoya, gerçek
+sistemlerdeki gibi, modelden önce bir beyaz liste eklendi: URL'nin alan adı (`www.` atıldıktan sonra, tam
+eşleşme) Tranco'nun en popüler 5.000 alan adı arasındaysa karar "Bilinen site (beyaz liste)" olur; modelin ham
+olasılığı yanında gösterilir ve "Beyaz liste: kapalı" düğmesiyle ham model görülebilir. Kullanıcı bilgisi içeren
+URL'ler (`site@evil`), alt alan adları ve içerik barındıran ya da yönlendirme yapan adresler (ör. `docs.google.com`,
+`sites.google.com`, `github.io`, `bit.ly`) beyaz listeye alınmaz. Bu katman modelin başarımını değiştirmez ve
+raporlanan makro-F1/FPR sayılarına dahil değildir. Listede olmayan meşru siteler (ör. `mehmetalisahin.com.tr`,
+`work.mercor.com`, `mail.google.com`) yine modelin ham çıktısıyla değerlendirilir ve yanlış alarm verir.
 
 ## Kaynaklar (bu bölüm için)
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
