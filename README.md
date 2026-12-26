@@ -140,7 +140,7 @@ Ayrıntı: `docs/rapor/u15_sonuclar.md` §4.7.
 
 **Bilinen sınırlılık.** Karma eğitimde bile PhreshPhish'te yanlış alarm %7,5–13; demoda elle denenen bazı
 meşru sitelerde (küçük/bilinmeyen alan adı, marka kelimeli alan adı, uygulama paneli URL'si) model yüksek
-kimlik avı olasılığı veriyor. FineWeb ve Tranco ile veriyi genişleten üç deneme bunu tam gidermedi
+kimlik avı olasılığı veriyor (nedenin bir kısmı `www.`/`http://` gibi biçim işaretleri). FineWeb, Tranco ve `www.`/şema rastgeleleştirmesiyle veriyi değiştiren dört deneme bunu tam gidermedi; demo bunun için ayrı bir beyaz liste katmanı içeriyor (model sayılarına girmez)
 (`docs/rapor/u15_sonuclar.md` §4.8). Model tek başına güvenlik kararı için değil, ikinci sinyal olarak anlamlı.
 
 **Şekiller.** `results/figures/`: eğitim eğrileri (`teacher_training_curves.png`, `val_curves_teacher.png`),

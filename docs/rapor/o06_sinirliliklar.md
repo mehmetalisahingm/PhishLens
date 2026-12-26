@@ -98,7 +98,10 @@ model yüksek kimlik avı olasılığı verdi (Bölüm 4.8). Eğitim verisini ge
 Tranco kök URL'leri, daha büyük model) bunu tam gidermedi. PhreshPhish tabanlı sayılar da iyimser olabilir:
 PhreshPhish'in meşru kısmı da toplama yanlılığı taşır. Bu nedenle model tek başına bir güvenlik kararında
 kullanılmamalıdır; en fazla ikinci bir sinyal olarak anlamlıdır. Gerçek sistemler popüler alan adlarını modelden
-önce ayrı bir beyaz listeyle süzer; bu projede o katman uygulanmadı.
+önce ayrı bir beyaz listeyle süzer; demoda Tranco ilk 5.000 için böyle bir katman var (açılıp kapatılabilir),
+ama değerlendirme sayılarına girmez ve listede olmayan meşru siteler (küçük, bilinmeyen alan adları, alt alan
+adları) yine yanlış alarm verir. Ek olarak hatanın bir kısmı `www.` ve `http://` gibi biçim işaretlerinden
+geliyor (Bölüm 4.8); bunu kırmayı deneyen eğitim PhreshPhish başarımını düşürdü.
 
 ## 6. Sonuç
 

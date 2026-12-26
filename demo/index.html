@@ -135,6 +135,13 @@
         </div>
         <span class="t" id="sensNote"></span>
       </div>
+      <div class="opts">
+        <span class="t">Beyaz liste</span>
+        <div class="seg" role="group" aria-label="Beyaz liste">
+          <button type="button" data-allow="on" aria-pressed="true">Açık</button>
+          <button type="button" data-allow="off" aria-pressed="false">Kapalı (ham model)</button>
+        </div>
+      </div>
     </section>
 
     <section class="limits" aria-label="Modelin sınırları">
@@ -163,7 +170,7 @@
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
-  const state = { model: "small", sens: "balanced", run: 0, loaded: {} };
+  const state = { model: "small", sens: "balanced", allow: true, host: "", run: 0, loaded: {} };
   const pct = x => "%" + (x * 100).toLocaleString("tr-TR", { maximumFractionDigits: x < .1 || x > .9 ? 1 : 0 });
   const pTxt = p => p > 0.999 ? "%99,9'dan yüksek" : p < 0.001 ? "%0,1'den düşük" : pct(p);
 
@@ -178,12 +185,18 @@
     });
   }
 
+  // Popüler olsa da başkalarının içerik yükleyebildiği ya da yönlendirme yapan adresler beyaz listeye alınmaz.
+  const NO_ALLOW = new Set(("docs.google.com drive.google.com forms.gle sites.google.com storage.googleapis.com script.google.com " +
+    "firebaseapp.com web.app github.io githubusercontent.com raw.githubusercontent.com gitlab.io pages.dev workers.dev netlify.app vercel.app " +
+    "herokuapp.com blogspot.com weebly.com wixsite.com wordpress.com wix.com squarespace.com glitch.me repl.co " +
+    "bit.ly tinyurl.com t.co goo.gl ow.ly is.gd buff.ly t.me wa.me linktr.ee").split(" "));
+
   function popularHost(url) {
     try {
       const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : "https://" + url);
       if (u.username || u.password) return "";
       const h = u.hostname.toLowerCase().replace(/^www\./, "");
-      return window.PL_POPULAR && window.PL_POPULAR.has(h) ? h : "";
+      return window.PL_POPULAR && window.PL_POPULAR.has(h) && !NO_ALLOW.has(h) ? h : "";
     } catch (e) { return ""; }
   }
 
@@ -202,6 +215,10 @@
     t.className = near ? "mid" : (z >= zThr ? "hot" : "cool");
     t.textContent = near ? "Emin değil" : (z >= zThr ? "Kimlik avına benziyor" : "Meşru görünüyor");
     $("vsub").textContent = "Model bu bağlantıya " + pTxt(p) + " kimlik avı olasılığı veriyor.";
+    if (state.allow && state.host) {
+      t.className = "cool"; t.textContent = "Bilinen site (beyaz liste)";
+      $("vsub").textContent = "Modelin ham çıktısı: " + pTxt(p) + " kimlik avı olasılığı. Karar beyaz listeden geldi.";
+    }
     $("pin").style.left = (Math.min(Math.max(p, 0.004), 0.996) * 100) + "%";
     $("gl").style.width = (thr * 100) + "%"; $("gr").style.width = ((1 - thr) * 100) + "%";
     $("thrLabel").textContent = "eşik " + pct(thr);
@@ -233,10 +250,11 @@
     const { ids, chars } = Lens.encode(m, url);
     const total = Array.from(url).length;
     const z = Lens.logit(m, ids);
-    $("result").hidden = false; statRows(m.meta); setVerdict(m, z);
     const pn = $("popnote"), host = popularHost(url);
+    state.host = host;
+    $("result").hidden = false; statRows(m.meta); setVerdict(m, z);
     pn.hidden = !host;
-    if (host) pn.textContent = host + " Tranco'nun en popüler 5.000 sitesi arasında. Gerçek sistemlerde bu tür bilinen siteler modelden önce ayrı bir katmanla (beyaz liste) süzülür. Model bu alan adını tanımıyor olabilir; aşağıdaki sonuç yalnızca modelin ham çıktısıdır.";
+    if (host) pn.textContent = host + " Tranco'nun en popüler 5.000 sitesi arasında (tam alan adı eşleşmesi; alt alan adları, kısaltıcılar ve içerik barındıran adresler hariç). Bu durumda karar modelden önce beyaz listeyle verilir. Aşağıdaki renkler ve olasılık modelin ham çıktısıdır; kapatmak için Beyaz liste düğmesini kullan.";
     const contrib = new Array(chars.length);
     paint(chars, contrib, total > chars.length ? chars.length : 0);
     let i = 0; $("prog").textContent = "açıklama hesaplanıyor…";
@@ -259,6 +277,11 @@
   document.querySelectorAll("[data-sens]").forEach(b => b.addEventListener("click", () => {
     state.sens = b.dataset.sens;
     document.querySelectorAll("[data-sens]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    if (state.last) setVerdict(state.last.m, state.last.z);
+  }));
+  document.querySelectorAll("[data-allow]").forEach(b => b.addEventListener("click", () => {
+    state.allow = b.dataset.allow === "on";
+    document.querySelectorAll("[data-allow]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     if (state.last) setVerdict(state.last.m, state.last.z);
   }));
   document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => { $("url").value = b.dataset.ex; analyse(); }));
