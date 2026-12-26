@@ -38,7 +38,9 @@ def threshold_for_fpr(y, p, target):
     # aynı tpr'yi veren noktalar arasında en yüksek eşiği al (en az yanlış alarm)
     same = ok[tpr[ok] == tpr[best]]
     t = float(thr[same[0]])
-    return t if np.isfinite(t) else 1.0
+    # hiçbir pozitif tahmin FPR hedefini sağlamıyorsa roc_curve +inf verir: 1.0'a çevirmek, tam 1.0 olasılıklı
+    # örnekleri (float32 softmax) pozitif sayar. Olasılık aralığının hemen üstünü kullan (hepsini reddet).
+    return t if np.isfinite(t) else float(np.nextafter(1.0, 2.0))
 
 
 def wilson(k, n, z=1.96):
@@ -82,7 +84,7 @@ def main():
         yc, pc = np.asarray(yc), np.asarray(pc)
         npos, nneg = int((yc == 1).sum()), int((yc == 0).sum())
         for tgt in FPR_TARGETS:
-            t = threshold_for_fpr(yv, pv, tgt)
+            t = np.float64(threshold_for_fpr(yv, pv, tgt))   # float64: float32 olasılıklarla karşılaştırınca yuvarlanmasın
             pred = pc >= t
             tp, fp = int((pred & (yc == 1)).sum()), int((pred & (yc == 0)).sum())
             rec, fpr = tp / npos, fp / nneg
