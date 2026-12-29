@@ -54,7 +54,6 @@ def main():
     if a.split_file: cfg["data"]["split_file"] = a.split_file
     if a.T is not None: cfg["distill"]["temperature"] = a.T
     if a.alpha is not None: cfg["distill"]["alpha"] = a.alpha
-    if a.distill: cfg["distill"]["teachers"] = [Path(p).as_posix() for p in a.distill]   # result.json'a yazılsın
     set_seed(a.seed)
     dev = get_device()
 
@@ -78,6 +77,7 @@ def main():
     model = build_model(a.model, vocab.size, cfg).to(dev)
     teacher, loss_fn = None, None
     if a.distill:
+        cfg["distill"]["teachers"] = [Path(p).as_posix() for p in a.distill]   # result.json'a yazılsın
         teachers = []
         for ckpt in a.distill:
             tvocab = CharVocab.load(Path(ckpt).parent / "vocab.json")
