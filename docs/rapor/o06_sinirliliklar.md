@@ -10,9 +10,9 @@
 
 - **Damıtma beklenen iyileşmeyi sağlamadı.** Proje önerisinde damıtılmış öğrencinin damıtmasız öğrenciyi
   geçmesi bekleniyordu. Üç tohumda iki öğrencinin doğrulama makro-F1'i aynıdır (0.99748); tohum başına
-  farklar +0.00015, −0.00015 ve 0.00000'dır. Yalnızca PR-AUC'de küçük ama tutarlı bir fark vardır
-  (+0.00013 ± 0.00005). Test kümesinde de aynı: makro-F1 0.99925 (damıtılmış) ve 0.99924 (damıtmasız); PR-AUC
-  farkı da yok (0.99961 / 0.99961).
+  farklar +0.00015, −0.00015 ve 0.00000'dır. Doğrulamada yalnızca PR-AUC'de küçük ama
+  tutarlı bir fark vardı (+0.00013 ± 0.00005). Test kümesinde makro-F1 yine aynı çıktı (damıtılmış 0.99925,
+  damıtmasız 0.99924) ve PR-AUC farkı tekrarlanmadı (0.99961 / 0.99961).
 - **Sıcaklık seçimi anlamlı değildir.** T ∈ {1, 2, 4} arasındaki fark (en fazla 0.00009) tohum gürültüsünün
   altındadır. T = 1, önceden belirlenen "en yüksek doğrulama makro-F1'i" kuralıyla seçildi; bu seçimin
   farklı bir tohumda değişmesi muhtemeldir.
@@ -96,8 +96,8 @@ prototipidir; Bölüm 5.2'deki kısa yol nedeniyle tek başına bir güvenlik ka
 
 PhreshPhish'e göre karma eğitimde yanlış alarm %6,5–13 aralığında kalıyor (Bölüm 4.7). Demoda elle denenen
 meşru sitelerin bir kısmında (küçük/bilinmeyen alan adı, marka kelimesi içeren alan adı, uygulama paneli URL'si)
-model yüksek kimlik avı olasılığı verdi (Bölüm 4.8). Eğitim verisini genişleten üç deneme (FineWeb yollu URL'ler,
-Tranco kök URL'leri, daha büyük model) bunu tam gidermedi. PhreshPhish tabanlı sayılar da iyimser olabilir:
+model yüksek kimlik avı olasılığı verdi (Bölüm 4.8). Eğitim verisini genişleten denemeler (FineWeb yollu URL'ler,
+Tranco kök URL'leri, daha büyük model, `www.`/şema rastgeleleştirme) bunu tam gidermedi. PhreshPhish tabanlı sayılar da iyimser olabilir:
 PhreshPhish'in meşru kısmı da toplama yanlılığı taşır. Bu nedenle model tek başına bir güvenlik kararında
 kullanılmamalıdır; en fazla ikinci bir sinyal olarak anlamlıdır. Gerçek sistemler popüler alan adlarını modelden
 önce ayrı bir beyaz listeyle süzer; demoda Tranco ilk 5.000 için böyle bir katman var (açılıp kapatılabilir),
@@ -113,31 +113,33 @@ geliyor (Bölüm 4.8); bunu kırmayı deneyen eğitim PhreshPhish başarımını
   9,5 kat daha küçük ve ~5 kat daha hızlı bir modelle sağlıyor. Pratik açıdan küçük model yeterlidir.
 - Bilgi damıtma bu veri setinde makro-F1'i iyileştirmedi; nedeni tavan etkisidir: öğrencinin kapatacağı
   bir açık yoktur.
-- Açıklanabilirlik analizi, iki modelin de URL biçimine dayandığını ve bütün hataların bu kısa yoldan
-  geldiğini gösterdi. Bu bulgu, yüksek skorların veri toplama biçimini yansıttığını ortaya koyuyor.
+- Açıklanabilirlik analizi, iki modelin de URL biçimine dayandığını ve doğrulamada kaçırılan bütün
+  kimlik avlarının bu kısa yoldan geldiğini gösterdi. Bu bulgu, yüksek skorların veri toplama biçimini yansıttığını ortaya koyuyor.
 - İkinci veri setinde (PhreshPhish, E6) öğretmenlerin makro-F1'i 0.9976'dan 0.254'e düştü; meşru URL'lerin
   neredeyse tamamı kimlik avı sayıldı. Kısa yol gerçek genellemeyi bozuyor. Girdi alan adına indirgenince
   genelleme artıyor (0.756), ama basit bir TF-IDF + LR de aynı düzeye ulaşıyor (ek analiz). Öğrenciler de PhreshPhish'te öğretmenler gibi çöktü (makro-F1 0.255).
-- Eğitime PhreshPhish'in eğitim bölmesi eklenince (karma eğitim, ek analiz) PhreshPhish makro-F1'i yaklaşık 0.90'a
-  çıktı: çöküşün ana nedeni modelin kapasitesi değil, eğitim verisinin dağılımıydı. Bu daha zor veride üç farklı
-  öğretmenden (CNN, GRU, Transformer) damıtılan öğrenci damıtmasız olanı üç tohumda da geçti (0.9081 ve 0.9032);
-  tek öğretmenli damıtmaya (0.9069) göre net bir üstünlüğü yok.
+- **Ek analiz:** PhreshPhish'in eğitim bölmesi de eklenince çöküş büyük ölçüde gideriliyor (öğretmen 0.908, öğrenci 0.903;
+  tek tohum), ama 0.5 eşiğinde yanlış alarm %6,5–8 düzeyinde kalıyor. Bu daha zor veride çok öğretmenli damıtma hem doğrulamada
+  (0.9655 → 0.9674) hem PhreshPhish testinde (0.9032 → 0.9081) küçük bir kazanç verdi (3 tohum); tek öğretmenliden
+  iyi olduğu söylenemez.
 - **Gelecek çalışma:** biçim dengelenmiş bir veri seti (meşru URL'lerde yol ve `http` örnekleri), zamana
-  göre bölme, ek analizde en yüksek sonucu veren GRU'nun (0.9252, tek tohum) farklı tohumlarla ve öğretmen olarak
-  tek başına denenmesi, damıtmanın daha büyük bir öğretmen–öğrenci açığında sınanması.
+  göre bölme, ek analizde en yüksek sonucu veren GRU'nun (0.9252, tek tohum) farklı tohumlarla ve tek başına öğretmen
+  olarak denenmesi, damıtma kazancının bağımsız bir test kümesinde ve daha büyük bir öğretmen–öğrenci açığında sınanması.
 
 ## 7. Yapay zekâ kullanım beyanı
 
 Bu projede iki üye de üretken yapay zekâ araçları kullandı. Kullanım her PR'ın "Yapay zekâ kullanımı"
 bölümünde kayıt altına alındı; aşağıdaki tablo bu kayıtların özetidir.
 
+<!-- tablo: Yapay zekâ kullanımı -->
 | Üye | Araç | Kullanıldığı işler (PR) |
 |---|---|---|
-| Utku | Claude Code (Anthropic) | Görev planı ve issue'lar (PR 58); kod ve testler: `CharVocab`, `StudentCNN`, `URLDataset`, eğitim döngüsü, damıtma kaybı, Integrated Gradients, Grad-CAM, `render_html` (PR 59–61, 63, 64, 68–70); deney koşuları, özet betikleri ve tablolar (PR 67, 71–74); XAI vaka çalışması betiği (PR 74); rapor taslakları (U-15, O-06) ve PR açıklamaları |
+| Utku | Claude Code (Anthropic) | Görev planı ve issue'lar (PR 58); kod ve testler: `CharVocab`, `StudentCNN`, `URLDataset`, eğitim döngüsü, damıtma kaybı, Integrated Gradients, Grad-CAM, `render_html` (PR 59–61, 63, 64, 68–70); deney koşuları, özet betikleri ve tablolar (PR 67, 71–74); XAI vaka çalışması betiği (PR 74); test günü belgesi ve ön kontrol (PR 77, 84, 92); çok öğretmenli damıtma eğitimlerinin çalıştırılması (PR 95); rapor bölümleri 4–6'nın taslakları (PR 75, 78, 83), slayt metinleri (PR 79, 86), raporun birleştirilmesi ve PR açıklamaları |
 | Mehmet | ChatGPT (OpenAI) | EDA notebook'u (PR 62); veri temizliği, sızıntısız bölme, baseline ve TeacherCNN için kod önerileri ve hata düzeltmeleri (PR 65); eğitim döngüsünün tamamlanması (PR 66); ikinci veri setinin hazırlanması ve sentetik testler (PR 76). PR 80–82 commit'lerinde Claude (Anthropic) ortak yazar olarak görünüyor `[Mehmet: aracı ve kapsamı doğrula]` |
 
-**Sorumluluk.** Yapay zekânın ürettiği her kod parçası PR ile diğer üyenin incelemesinden geçti ve
-`tests/` altındaki kabul testleriyle doğrulandı. Bütün sayılar gerçek koşulardan (`runs/*/result.json`)
+**Sorumluluk.** Kod PR'larla eklendi ve `tests/` altındaki testler her PR'da çalıştırıldı. Utku'nun PR'larını
+Mehmet birleştirdi; Mehmet'in PR'larının bir kısmını (PR 62, 66, 89, 91, 93, 94) Utku inceledi, hepsi yazılı
+incelemeden geçmedi. Bütün sayılar gerçek koşulardan (`runs/*/result.json`)
 ve `results/tables/` altındaki tablolardan alındı; yapay zekâ sayı üretmedi, yalnızca koşuları çalıştırdı
 ve özetledi. Deney tasarımı (bölme yöntemi, tohumlar, test kümesinin tek kullanımı) proje önerisinde
 önceden belirlendi. Her üye kendi bölümündeki kodu ve sonuçları sunumda açıklayabilecek düzeyde

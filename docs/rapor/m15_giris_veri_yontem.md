@@ -33,6 +33,7 @@ kalır (`split_domain_summary.csv`). Etiket: 1 = kimlik avı, 0 = meşru.
 **Bölme.** URL'ler kayıtlı alan adına (eTLD+1) göre bölünür; aynı sitenin bütün URL'leri tek kümede kalır, böylece
 test kümesinde eğitimde görülmüş bir site bulunmaz. Rastgele bölme yalnızca E3'te karşılaştırma için kullanıldı.
 
+<!-- tablo: Alan adı bazlı bölmenin özeti -->
 | Bölme | URL | Kimlik avı oranı | Alan adı |
 |---|---|---|---|
 | Eğitim | 163.818 | 0.424 | 125.822 |
@@ -48,7 +49,7 @@ sıcaklık seçimi yalnızca doğrulamada yapıldı.
 (E7, E8) eğitim kısmı kullanıldı ve bu açıkça belirtildi. PhreshPhish, PhiUSIIL testinden önce açıldı;
 normalizasyonlu modeller ona bakılarak tasarlandı (Bölüm 5.4).
 
-![Şekil 1. PhiUSIIL'de URL uzunluğu dağılımı (kırmızı: kimlik avı, yeşil: meşru).](../../results/figures/url_length_distribution.png)
+<!-- sekil: ../../results/figures/url_length_distribution.png | PhiUSIIL'de sınıflara göre URL uzunluğu dağılımı (kırmızı: kimlik avı, yeşil: meşru) -->
 
 **Biçim kısa yolu.** PhiUSIIL'de meşru URL'lerin hiçbirinde yol (path) yok; PhreshPhish'te meşru URL'lerin yaklaşık
 %90'ında var (`format_stats.csv`). Bu fark Bölüm 4.5–4.6'da modelin davranışını açıklıyor.
@@ -74,12 +75,10 @@ sınıfı.
 makro-F1'ine göre erken durdurma (sabır 5), üç tohum: 42, 123, 2026. Sonuçlar tohumlar arası ortalama ± standart
 sapma (ddof = 1) olarak verilir.
 
-![Şekil 2. Öğretmenin eğitim kaybı ve doğrulama makro-F1'i (üç tohum).](../../results/figures/teacher_training_curves.png)
-
 **Damıtma.** Öğrenci kaybı L = (1 − α)·CE(y, z_s) + α·T²·KL(softmax(z_t/T) ‖ softmax(z_s/T)); öğretmen donuktur.
 T ∈ {1, 2, 4} ve α ∈ {0, 0.5} doğrulamada denendi; T = 1, α = 0.5 seçildi. Damıtmada tohum 42 öğretmeni kullanıldı.
-Ek analizde öğrenci üç farklı öğretmenin (CNN; çift yönlü GRU, Cho vd., 2014; Transformer, Vaswani
-vd., 2017) yumuşatılmış olasılıklarının ortalamasından da eğitildi; kayıp aynıdır (Bölüm 4.7).
+Ek analizde öğrenci üç farklı öğretmenin (CNN; çift yönlü GRU, Cho vd., 2014; Transformer, Vaswani vd., 2017)
+yumuşatılmış olasılıklarının ortalamasından da eğitildi; kayıp aynıdır (Bölüm 4.7).
 
 **Metrikler.** Ana metrik makro-F1; ayrıca kimlik avı precision / recall / F1, FPR, PR-AUC, ROC-AUC ve karışıklık
 matrisi. Eşik 0.5; E7'de eşik doğrulamada seçildi.
@@ -89,6 +88,7 @@ düzeyinde atıf; açıklamalar URL biçiminin (şema, yol) kararı nasıl belir
 
 **Deney listesi.**
 
+<!-- tablo: Deney listesi -->
 | Kod | Deney | Bölüm |
 |---|---|---|
 | E1 | Ana karşılaştırma: çoğunluk, TF-IDF + LR, öğretmen, damıtmasız ve damıtılmış öğrenci | 4.1 |
@@ -102,8 +102,8 @@ düzeyinde atıf; açıklamalar URL biçiminin (şema, yol) kararı nasıl belir
 | E8 | Gerçekçi işletme noktası ve gerçek-site denemesi (ek analiz) | 4.8 |
 
 **Demo.** `demo/` altında tarayıcıda çalışan, sunucuya URL göndermeyen bir arayüz: öğrenci ve öğretmen ağırlıkları
-JavaScript'e aktarıldı, karakter bazında açıklama gösterilir. Popüler siteler için modelden
-önce çalışan, kapatılabilen bir beyaz liste vardır; modelin ham olasılığı ayrıca gösterilir (Bölüm 4.8).
+JavaScript'e aktarıldı, karakter bazında açıklama gösterilir. Modelden önce, açılıp
+kapatılabilen bir beyaz liste katmanı vardır; modelin kendi olasılığını değiştirmez ve raporlanan sayılara girmez (Bölüm 4.8).
 
 ## Kaynaklar (bu bölüm için)
 - Prasad, A., Chandra, S. (2024). PhiUSIIL: A diverse security profile empowered phishing URL detection framework. Computers & Security.

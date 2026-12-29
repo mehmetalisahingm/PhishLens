@@ -1,102 +1,112 @@
-"""Rapor bölümlerini tek belgede birleştirir: docs/rapor/rapor.md ve docs/rapor/rapor.pdf.
+"""O-07: rapor bölümlerini tek dosyada birleştirir (docs/rapor/rapor.md) ve istenirse PDF üretir.
 
-    pip install markdown-it-py          # yalnızca bu betik için
-    python scripts/build_report.py      # PDF için Chrome veya Edge gerekir
+Metin yalnızca bölüm dosyalarında düzenlenir; rapor.md elle değiştirilmez, bu betikle yeniden üretilir.
+  - Taslak başlıkları ve durum notları atılır, kaynaklar sonda tek listede toplanır.
+  - `<!-- tablo: ... -->` ve `<!-- sekil: yol | ... -->` işaretleri numaralı Tablo / Şekil başlığına çevrilir.
+  - Sayı biçimi tekleştirilir: ondalık nokta, binlik boşluk (0.9976, %99.7, 114 306).
 
-Metin bölüm dosyalarında düzenlenir; rapor.md elle değiştirilmez.
+Kullanım:
+  python scripts/build_report.py            # rapor.md
+  python scripts/build_report.py --pdf      # + rapor.pdf (pip install markdown; Chrome/Edge gerekir)
 """
-
 import argparse
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-RAPOR = ROOT / "docs" / "rapor"
+DIR = Path(__file__).resolve().parents[1] / "docs" / "rapor"
 PARTS = ["m15_giris_veri_yontem.md", "u15_sonuclar.md", "o06_sinirliliklar.md"]
-BROWSERS = [
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "google-chrome",
-    "chromium",
-]
-CSS = """
-@page { size: A4; margin: 20mm 18mm 18mm; @bottom-center { content: counter(page); font: 9pt Calibri, sans-serif; } }
-body { font: 10.5pt/1.45 Cambria, Georgia, serif; color: #111; }
-h1 { font-size: 19pt; line-height: 1.25; text-align: center; margin: 0 0 6pt; }
-h1 + p { text-align: center; margin-bottom: 18pt; }
-h2 { font-size: 15pt; margin: 20pt 0 6pt; } h3 { font-size: 12pt; margin: 14pt 0 4pt; }
-h1, h2, h3 { font-family: Calibri, sans-serif; break-after: avoid; }
-p { margin: 5pt 0; } li { margin: 3pt 0; }
-table { break-inside: avoid; border-collapse: collapse; width: 100%; margin: 8pt 0; font: 8.5pt/1.3 Calibri, sans-serif; }
-th, td { border: 0.5pt solid #999; padding: 2.5pt 4pt; text-align: left; vertical-align: top; }
-th { background: #eee; } tr { break-inside: avoid; } thead { display: table-header-group; }
-code { font: 8.8pt Consolas, monospace; overflow-wrap: anywhere; }
-figure { margin: 10pt auto; text-align: center; break-inside: avoid; }
-figure img { max-width: 100%; max-height: 65mm; }
-figcaption { font: 9pt Calibri, sans-serif; margin-top: 3pt; }
-"""
+RESULTS_HEAD = ("## 4. Sonuçlar\n\nAksi belirtilmedikçe tablolardaki sayılar **doğrulama** kümesindendir; test sayıları ayrıca "
+                "\"Test\" diye belirtilir. Teste giren 11 koşu (`docs/final_runs.txt`) test sonuçlarına bakıldıktan sonra "
+                "değiştirilmedi. §4.7 ve §4.8 ek analizdir.\n\n")
+BROWSERS = ["msedge", "chrome", "google-chrome", "chromium",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe"]
 
 
-def split_sources(text: str) -> tuple[str, list[str]]:
-    """Dosya başlığını, durum notunu ve kaynak listesini ayırır; (gövde, kaynaklar) döndürür."""
-    body, _, refs = text.partition("## Kaynaklar (bu bölüm için)")
-    body = body[re.search(r"^## ", body, re.M).start():].strip()
-    return body, [line for line in refs.strip().splitlines() if line.startswith("- ")]
+def read_part(name: str) -> tuple[str, list[str]]:
+    """Bölümün gövdesini (taslak başlığı ve durum notu olmadan) ve kaynak satırlarını döndürür."""
+    text = (DIR / name).read_text(encoding="utf-8")
+    text, _, refs = text.partition("## Kaynaklar (bu bölüm için)")
+    lines = text.split("\n")[1:]
+    while lines and (not lines[0].strip() or lines[0].startswith(">")):
+        lines.pop(0)
+    return "\n".join(lines).strip() + "\n", [r for r in refs.split("\n") if r.startswith("- ")]
 
 
-def build_markdown() -> str:
+def number_captions(text: str) -> str:
+    n = {"Tablo": 0, "Şekil": 0}
+
+    def table(m):
+        n["Tablo"] += 1
+        return f"{m[1]}**Tablo {n['Tablo']}.** {m[2]}\n"
+
+    def figure(m):
+        n["Şekil"] += 1
+        return f"![Şekil {n['Şekil']}]({m[1]})\n\n**Şekil {n['Şekil']}.** {m[2]}"
+
+    text = re.sub(r"^( *)<!-- tablo: (.+?) -->$", table, text, flags=re.M)
+    return re.sub(r"^<!-- sekil: (\S+) \| (.+?) -->$", figure, text, flags=re.M)
+
+
+def unify_numbers(text: str) -> str:
+    """Kod parçalarına (`...`) ve bağlantılara dokunmadan sayı ayırıcılarını tekleştirir.
+    1.000 oran sayılır (ör. FPR), bin değil."""
+    def fix(s):
+        s = re.sub(r"(?<![\d.,])(?!1\.000\b)([1-9]\d{0,2})((?:\.\d{3})+)(?![\d.,]*\d)", lambda m: m[1] + m[2].replace(".", "\u00a0"), s)
+        return re.sub(r"(?<=\d),(?=\d)", ".", s)
+    return "".join(p if i % 2 else fix(p) for i, p in enumerate(re.split(r"(`[^`]*`|<https?://[^>]+>|\]\([^)]*\)|arXiv:\S+)", text)))
+
+
+def build() -> str:
     bodies, refs = [], []
     for name in PARTS:
-        body, part_refs = split_sources((RAPOR / name).read_text(encoding="utf-8"))
-        if name.startswith("u15"):
-            body = "## 4. Sonuçlar\n\n" + re.sub(r"^## 4\.", "### 4.", body, flags=re.M)
+        body, r = read_part(name)
         bodies.append(body)
-        refs += [r for r in part_refs if r not in refs]
-    front = (RAPOR / "on_bolum.md").read_text(encoding="utf-8").strip()
-    main, sep, declaration = bodies[-1].partition("## 7. ")
-    sources = "## Kaynaklar\n\n" + "\n".join(sorted(refs))
-    return "\n\n".join([front, *bodies[:-1], main.strip(), (sep + declaration).strip(), sources]) + "\n"
+        refs += r
+    bodies[1] = RESULTS_HEAD + re.sub(r"^## (4\.\d)", r"### \1", bodies[1], flags=re.M)
+    by_key = {re.sub(r"\W", "", r).lower(): r for r in refs}
+    text = (DIR / "ozet.md").read_text(encoding="utf-8").strip() + "\n\n" + "\n".join(bodies)
+    text += "\n## Kaynaklar\n\n" + "\n".join(by_key[k] for k in sorted(by_key)) + "\n"
+    return "<!-- Bu dosya scripts/build_report.py ile üretilir; elle düzenlemeyin. -->\n\n" + unify_numbers(number_captions(text))
 
 
-def build_html(markdown: str) -> str:
-    from markdown_it import MarkdownIt
-
-    html = MarkdownIt("commonmark").enable("table").render(markdown)
-    html = re.sub(
-        r'<p><img src="([^"]+)" alt="([^"]+)" /></p>',
-        lambda m: f'<figure><img src="{(RAPOR / m[1]).resolve().as_uri()}"><figcaption>{m[2]}</figcaption></figure>',
-        html,
-    )
-    return f'<!doctype html><html lang="tr"><meta charset="utf-8"><title>PhishLens</title><style>{CSS}</style>{html}</html>'
+CSS = """@page{size:A4;margin:20mm 18mm} body{font:10.5pt/1.45 'Segoe UI',Arial,sans-serif;color:#111}
+h1{font-size:18pt;line-height:1.25} h2{font-size:14pt;margin-top:1.6em} h3{font-size:12pt} h2,h3{break-after:avoid}
+table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:.3em 0 1em} th,td{border:1px solid #aaa;padding:3px 5px;text-align:left}
+th{background:#eee} tr,img{break-inside:avoid} code{font:9pt Consolas,monospace;overflow-wrap:anywhere} p.cap{break-after:avoid;margin-bottom:.2em}
+p.fig{break-after:avoid;text-align:center;margin-bottom:.2em} img{max-width:100%;max-height:95mm} a{color:inherit}"""
 
 
-def print_pdf(html: str, output: Path) -> None:
-    browser = next((b for b in BROWSERS if Path(b).exists() or shutil.which(b)), None)
-    if browser is None:
-        sys.exit("PDF için Chrome ya da Edge bulunamadı; rapor.md yazıldı.")
+def write_pdf(text: str, out: Path) -> None:
+    import markdown  # yalnızca --pdf için gerekli
+    # python-markdown: listeden önce boş satır ve iç içe bloklarda 4 boşluk ister
+    text = re.sub(r"^   (?=\S)", "    ", text, flags=re.M)
+    text = re.sub(r"^(?!(?:[-|]|\d+\.) )(\S.*)\n(?=(?:- |1\. ))", r"\1\n\n", text, flags=re.M)
+    text = re.sub(r"^(    \S.*)\n(?=\d+\. )", r"\1\n\n", text, flags=re.M)   # maddeler arası boşluk
+    html = markdown.markdown(text, extensions=["tables", "sane_lists"])
+    html = re.sub(r"<p>(?=<strong>Tablo \d)", '<p class="cap">', html)
+    html = re.sub(r"<p>(?=<img )", '<p class="fig">', html)
+    exe = next((shutil.which(b) or b for b in BROWSERS if shutil.which(b) or Path(b).exists()), None)
+    if exe is None:
+        raise SystemExit("PDF için Chrome veya Edge bulunamadı")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         page = Path(tmp) / "rapor.html"
-        page.write_text(html, encoding="utf-8")
-        subprocess.run(
-            [browser, "--headless", "--disable-gpu", f"--user-data-dir={tmp}/profile", "--no-pdf-header-footer",
-             f"--print-to-pdf={output}", page.as_uri()],
-            check=True, timeout=120, capture_output=True,
-        )
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--no-pdf", action="store_true", help="yalnızca rapor.md yaz")
-    args = parser.parse_args()
-    markdown = build_markdown()
-    (RAPOR / "rapor.md").write_text(markdown, encoding="utf-8", newline="\n")
-    if not args.no_pdf:
-        print_pdf(build_html(markdown), RAPOR / "rapor.pdf")
+        page.write_text(f'<!doctype html><html lang="tr"><meta charset="utf-8"><base href="{DIR.as_uri()}/">'
+                        f"<title>PhishLens raporu</title><style>{CSS}</style>{html}</html>", encoding="utf-8")
+        subprocess.run([exe, "--headless", "--disable-gpu", f"--user-data-dir={tmp}/profil", "--no-pdf-header-footer",
+                        f"--print-to-pdf={out}", page.as_uri()], check=True, capture_output=True, timeout=120)
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pdf", action="store_true")
+    a = ap.parse_args()
+    report = build()
+    (DIR / "rapor.md").write_text(report, encoding="utf-8", newline="\n")
+    print("yazıldı:", DIR / "rapor.md")
+    if a.pdf:
+        write_pdf(report, DIR / "rapor.pdf")
+        print("yazıldı:", DIR / "rapor.pdf")
