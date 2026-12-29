@@ -18,7 +18,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from phishlens.data import normalize_series  # noqa: E402
 from phishlens.metrics import classification_report_dict  # noqa: E402
-from phishlens.models import build_model  # noqa: E402
+from phishlens.models import build_model, model_kind  # noqa: E402
 from phishlens.train import URLDataset, make_loader, predict_proba  # noqa: E402
 from phishlens.utils import get_device, resolve_split_file  # noqa: E402
 from phishlens.vocab import CharVocab  # noqa: E402
@@ -42,7 +42,7 @@ def main():
         te = df[df.split == "test"] if "split" in df else df
         te = te.assign(url=normalize_series(te.url, cfg["data"].get("normalize", "none")))
         vocab = CharVocab.load(r / "vocab.json")
-        kind = "teacher" if res["model"] == "teacher" else "student"
+        kind = model_kind(res["model"])
         model = build_model(kind, vocab.size, cfg).to(dev)
         model.load_state_dict(torch.load(r / "best.pt", map_location=dev))
         loader = make_loader(URLDataset(vocab.encode_batch(te.url), te.label.tolist()), 512, False)

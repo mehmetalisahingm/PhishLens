@@ -6,6 +6,7 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from phishlens.distill import EnsembleTeacher, distillation_loss, make_distill_loss
+from phishlens.models import StudentCNN, TeacherCNN, TeacherGRU, TeacherTransformer
 from phishlens.train import train_model
 
 
@@ -89,3 +90,17 @@ def test_ensemble_teachers_stay_frozen_in_training(tmp_path):
                 loss_fn=make_distill_loss(1.0, 0.5), teacher=EnsembleTeacher(teachers, 1.0))
     assert all(torch.equal(b, t.weight) and t.weight.grad is None for b, t in zip(before, teachers))
     assert not torch.equal(s_before, student.weight)
+
+
+def test_mixed_architecture_ensemble():
+    torch.manual_seed(0)
+    teachers = [cls(50).eval() for cls in (TeacherCNN, TeacherGRU, TeacherTransformer)]
+    x, y = torch.randint(1, 50, (6, 64)), torch.randint(0, 2, (6,))
+    x[0, 20:] = 0
+    with torch.no_grad():
+        out = EnsembleTeacher(teachers, 2.0).eval()(x)
+        mean = torch.stack([F.softmax(t(x) / 2.0, 1) for t in teachers]).mean(0)
+    assert torch.allclose(F.softmax(out / 2.0, 1), mean, atol=1e-6)
+    loss = distillation_loss(StudentCNN(50)(x), out, y, 2.0, 0.5)
+    loss.backward()
+    assert torch.isfinite(loss)

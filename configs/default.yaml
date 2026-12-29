@@ -17,6 +17,20 @@ teacher:
   hidden: 128
   dropout: 0.3
 
+teacher_gru:                # çok öğretmenli damıtma için farklı yapıda öğretmenler
+  embed_dim: 32
+  gru_hidden: 96
+  hidden: 128
+  dropout: 0.3
+
+teacher_transformer:
+  d_model: 64
+  heads: 4
+  layers: 2
+  ff: 128
+  hidden: 128
+  dropout: 0.1
+
 student:
   embed_dim: 16
   conv1_channels: 32

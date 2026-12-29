@@ -54,6 +54,7 @@ python scripts/train.py --model teacher --seed 42
 python scripts/train.py --model student --seed 42
 python scripts/train.py --model student --distill runs/teacher_domain_L256_s42/best.pt --T 1 --alpha 0.5 --seed 42
 python scripts/train.py --model student --distill runs/<öğretmen1>/best.pt runs/<öğretmen2>/best.pt --T 1 --alpha 0.5 --seed 42   # çok öğretmenli
+python scripts/train.py --model teacher_gru --seed 42                  # farklı yapıda öğretmen (veya teacher_transformer)
 python scripts/train.py --model student --normalize host --seed 42   # E6 ek analizi: URL → alan adı
 python scripts/measure_efficiency.py --runs runs/<...>
 python scripts/prepare_cross_dataset.py               # E6: PhreshPhish (yalnızca url+etiket, ~6 MB)

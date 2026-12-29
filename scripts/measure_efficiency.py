@@ -14,7 +14,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from phishlens.efficiency import efficiency_report  # noqa: E402
-from phishlens.models import build_model  # noqa: E402
+from phishlens.models import build_model, model_kind  # noqa: E402
 from phishlens.vocab import CharVocab  # noqa: E402
 
 
@@ -26,7 +26,7 @@ def main():
     for r in map(Path, a.runs):
         res = json.loads((r / "result.json").read_text())
         vocab = CharVocab.load(r / "vocab.json")
-        kind = "teacher" if res["model"] == "teacher" else "student"
+        kind = model_kind(res["model"])
         model = build_model(kind, vocab.size, res["config"])
         model.load_state_dict(torch.load(r / "best.pt", map_location="cpu"))
         e = res["config"]["efficiency"]
