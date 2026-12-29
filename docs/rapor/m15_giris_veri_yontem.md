@@ -43,7 +43,7 @@ test kümesinde eğitimde görülmüş bir site bulunmaz. Rastgele bölme yalnı
 Test kümesi proje boyunca bir kez, 18 Aralık'ta, ayarlar dondurulduktan sonra açıldı. Model, eşik ve
 sıcaklık seçimi yalnızca doğrulamada yapıldı.
 
-**PhreshPhish** (Hugging Face) ikinci, bağımsız dış kümedir (E6). PhiUSIIL eğitim ve doğrulama alan adlarıyla
+**PhreshPhish** (Dalton vd., 2025; Hugging Face) ikinci, bağımsız dış kümedir (E6). PhiUSIIL eğitim ve doğrulama alan adlarıyla
 çakışan 45.295 satır çıkarıldıktan sonra 122.761 URL kaldı (76.330 meşru, 46.431 kimlik avı; 60.197 alan adı;
 `cross_dataset_manifest.json`). Bu küme üzerinde eğitim, eşik ayarı ya da model seçimi yapılmadı; ek analizlerde
 (E7, E8) eğitim kısmı kullanıldı ve bu açıkça belirtildi. PhreshPhish, PhiUSIIL testinden önce açıldı;
@@ -77,6 +77,8 @@ sapma (ddof = 1) olarak verilir.
 
 **Damıtma.** Öğrenci kaybı L = (1 − α)·CE(y, z_s) + α·T²·KL(softmax(z_t/T) ‖ softmax(z_s/T)); öğretmen donuktur.
 T ∈ {1, 2, 4} ve α ∈ {0, 0.5} doğrulamada denendi; T = 1, α = 0.5 seçildi. Damıtmada tohum 42 öğretmeni kullanıldı.
+Ek analizde öğrenci üç farklı öğretmenin (CNN; çift yönlü GRU, Cho vd., 2014; Transformer, Vaswani vd., 2017)
+yumuşatılmış olasılıklarının ortalamasından da eğitildi; kayıp aynıdır (Bölüm 4.7).
 
 **Metrikler.** Ana metrik makro-F1; ayrıca kimlik avı precision / recall / F1, FPR, PR-AUC, ROC-AUC ve karışıklık
 matrisi. Eşik 0.5; E7'de eşik doğrulamada seçildi.
@@ -107,6 +109,8 @@ kapatılabilen bir beyaz liste katmanı vardır; modelin kendi olasılığını 
 - Prasad, A., Chandra, S. (2024). PhiUSIIL: A diverse security profile empowered phishing URL detection framework. Computers & Security.
 - Le, H., Pham, Q., Sahoo, D., Hoi, S. C. H. (2018). URLNet: Learning a URL Representation with Deep Learning for Malicious URL Detection. arXiv:1802.03162.
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
+- Cho, K. vd. (2014). Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. EMNLP.
+- Vaswani, A. vd. (2017). Attention Is All You Need. NeurIPS.
 - Sundararajan, M., Taly, A., Yan, Q. (2017). Axiomatic Attribution for Deep Networks. ICML.
 - Selvaraju, R. R. vd. (2017). Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization. ICCV.
-- PhreshPhish veri seti (Hugging Face); sürüm bilgisi `results/tables/cross_dataset_manifest.json`.
+- Dalton, T. vd. (2025). PhreshPhish: A Real-World, High-Quality, Large-Scale Phishing Website Dataset and Benchmark. arXiv:2507.10854. (Veri: Hugging Face; sürüm bilgisi `results/tables/cross_dataset_manifest.json`.)

@@ -15,5 +15,6 @@ damıtma bu veri setinde ölçülebilir bir kazanç sağlamadı.
 
 Açıklanabilirlik analizi bu yüksek skorların büyük ölçüde URL'nin biçiminden (`https://www.` ve yolun olmaması)
 geldiğini gösterdi. İkinci bir veri setinde (PhreshPhish) aynı modellerin makro-F1'i yaklaşık 0.25'e düştü ve meşru
-URL'lerin neredeyse tamamı kimlik avı sayıldı. Ek analizlerde karma eğitim bu çöküşü büyük ölçüde giderdi, ancak
+URL'lerin neredeyse tamamı kimlik avı sayıldı. Ek analizlerde karma eğitim bu çöküşü büyük ölçüde giderdi
+(yaklaşık 0.90) ve üç farklı öğretmenden damıtılan öğrenci damıtmasızı üç tohumda da geçti (0.9081 ve 0.9032), ancak
 yanlış alarm oranı tek başına kullanım için yüksek kaldı.

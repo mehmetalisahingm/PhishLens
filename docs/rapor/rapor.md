@@ -17,7 +17,8 @@ damıtma bu veri setinde ölçülebilir bir kazanç sağlamadı.
 
 Açıklanabilirlik analizi bu yüksek skorların büyük ölçüde URL'nin biçiminden (`https://www.` ve yolun olmaması)
 geldiğini gösterdi. İkinci bir veri setinde (PhreshPhish) aynı modellerin makro-F1'i yaklaşık 0.25'e düştü ve meşru
-URL'lerin neredeyse tamamı kimlik avı sayıldı. Ek analizlerde karma eğitim bu çöküşü büyük ölçüde giderdi, ancak
+URL'lerin neredeyse tamamı kimlik avı sayıldı. Ek analizlerde karma eğitim bu çöküşü büyük ölçüde giderdi
+(yaklaşık 0.90) ve üç farklı öğretmenden damıtılan öğrenci damıtmasızı üç tohumda da geçti (0.9081 ve 0.9032), ancak
 yanlış alarm oranı tek başına kullanım için yüksek kaldı.
 
 ## 1. Giriş
@@ -60,7 +61,7 @@ test kümesinde eğitimde görülmüş bir site bulunmaz. Rastgele bölme yalnı
 Test kümesi proje boyunca bir kez, 18 Aralık'ta, ayarlar dondurulduktan sonra açıldı. Model, eşik ve
 sıcaklık seçimi yalnızca doğrulamada yapıldı.
 
-**PhreshPhish** (Hugging Face) ikinci, bağımsız dış kümedir (E6). PhiUSIIL eğitim ve doğrulama alan adlarıyla
+**PhreshPhish** (Dalton vd., 2025; Hugging Face) ikinci, bağımsız dış kümedir (E6). PhiUSIIL eğitim ve doğrulama alan adlarıyla
 çakışan 45 295 satır çıkarıldıktan sonra 122 761 URL kaldı (76 330 meşru, 46 431 kimlik avı; 60 197 alan adı;
 `cross_dataset_manifest.json`). Bu küme üzerinde eğitim, eşik ayarı ya da model seçimi yapılmadı; ek analizlerde
 (E7, E8) eğitim kısmı kullanıldı ve bu açıkça belirtildi. PhreshPhish, PhiUSIIL testinden önce açıldı;
@@ -96,6 +97,8 @@ sapma (ddof = 1) olarak verilir.
 
 **Damıtma.** Öğrenci kaybı L = (1 − α)·CE(y, z_s) + α·T²·KL(softmax(z_t/T) ‖ softmax(z_s/T)); öğretmen donuktur.
 T ∈ {1, 2, 4} ve α ∈ {0, 0.5} doğrulamada denendi; T = 1, α = 0.5 seçildi. Damıtmada tohum 42 öğretmeni kullanıldı.
+Ek analizde öğrenci üç farklı öğretmenin (CNN; çift yönlü GRU, Cho vd., 2014; Transformer, Vaswani vd., 2017)
+yumuşatılmış olasılıklarının ortalamasından da eğitildi; kayıp aynıdır (Bölüm 4.7).
 
 **Metrikler.** Ana metrik makro-F1; ayrıca kimlik avı precision / recall / F1, FPR, PR-AUC, ROC-AUC ve karışıklık
 matrisi. Eşik 0.5; E7'de eşik doğrulamada seçildi.
@@ -453,7 +456,7 @@ Yorum:
    PhreshPhish testi bu karara da etki etti. Bölme şu komutla üretilir (çıktı gitignore'dadır):
    `python scripts/prepare_mixed_split.py --max-extra 300000 --output data/processed/split_mixed300k.parquet
    --audit results/tables/mixed300k_split_manifest.json` (süzmeden sonra 166 278 ek satır kalır).
-5. **Çok öğretmenli damıtma** (`mixed300k`, T = 1, α = 0.5, yalnızca doğrulama). Öğrenci, farklı yapıda üç
+5. **Çok öğretmenli damıtma** (`mixed300k`, T = 1, α = 0.5). Öğrenci, farklı yapıda üç
    öğretmenin (CNN, çift yönlü GRU, 2 katmanlı Transformer; hepsi tohum 42, 102–117 bin parametre) olasılık
    ortalamasından öğrendi. Öğretmenlerin val makro-F1'i 0.9682, 0.9659 ve 0.9498; ortalamalarınınki 0.9709.
    Öğrenciler 13 490 parametreli; 3 tohum:
@@ -470,11 +473,30 @@ Yorum:
    kaçırılan kimlik avlarının azalmasından geliyor. Üç öğretmenin tek öğretmenden iyi olduğu söylenemez: ortalama fark
    0.0008 ve tohum 2026'da tek öğretmenli önde. PhiUSIIL'de damıtma makro-F1'i değiştirmemişti (§4.2); burada küçük
    bir kazanç görülmesi, verinin daha zor olmasıyla açıklanabilir, ama bu bir hipotezdir. Aynı doğrulama kümesi erken
-   durdurmada da kullanıldığından skorlar biraz iyimser olabilir. Bu deney için eğitilen GRU, Transformer
-   ve öğrenciler hiçbir test kümesinde değerlendirilmedi; CNN öğretmen 4. maddedeki modeldir
-   (`multi_teacher_mixed300k_val.csv`).
+   durdurmada da kullanıldığından skorlar biraz iyimser olabilir (`multi_teacher_mixed300k_val.csv`).
+
+   Aynı modeller PhreshPhish testinde de ölçüldü (122 761 URL, eşik 0.5; `test_cross_multi_teacher.csv`):
+
+   **Tablo 16.** Çok öğretmenli damıtma, PhreshPhish testi (öğrenciler 3 tohum, öğretmenler tohum 42)
+
+   | Model | Makro-F1 | PR-AUC | FPR | FNR | Damıtmasıza göre makro-F1 farkı (42 / 123 / 2026) |
+   |---|---|---|---|---|---|
+   | Öğrenci, damıtmasız | 0.9032 ± 0.0039 | 0.9545 ± 0.0019 | 0.084 ± 0.012 | 0.103 ± 0.010 | – |
+   | Öğrenci, tek öğretmenli (CNN) | 0.9069 ± 0.0021 | 0.9584 ± 0.0018 | 0.083 ± 0.007 | 0.096 ± 0.006 | −0.0008 / +0.0019 / +0.0098 |
+   | Öğrenci, üç öğretmenli | 0.9081 ± 0.0036 | 0.9585 ± 0.0018 | 0.083 ± 0.011 | 0.095 ± 0.008 | +0.0027 / +0.0059 / +0.0059 |
+   | Öğretmen CNN | 0.9081 | 0.9589 | 0.075 | 0.106 | – |
+   | Öğretmen GRU | **0.9252** | 0.9714 | 0.065 | 0.080 | – |
+   | Öğretmen Transformer | 0.8885 | 0.9386 | 0.079 | 0.146 | – |
+
+   Tablo doğrulamayla aynı yönde: üç öğretmenli öğrenci damıtmasızı üç tohumda da geçti (ortalama +0.005) ve CNN
+   öğretmenin makro-F1'ine onun yaklaşık dokuzda biri büyüklüğünde bir modelle ulaştı. Tek öğretmenliye karşı net bir
+   üstünlük yok: tohum 42 ve 123'te önde, 2026'da geride (ortalama fark 0.001). En yüksek sonucu GRU öğretmen verdi;
+   doğrulamada CNN'in biraz gerisindeydi ve tek tohumla eğitildi, bu yüzden üstünlüğü farklı tohumlarla
+   doğrulanmalıdır. CNN öğretmen 4. maddedeki modeldir; damıtmasız öğrenciler ise başka bir bilgisayarda yeniden
+   eğitildiğinden 4. madde ve Bölüm 4.8'deki değerlerden biraz farklıdır (ör. tohum 42: 0.9030 ve 0.9052).
+   PhreshPhish testi daha önce açıldığı için bu sonuçlar da ek analizdir.
 6. Sınırlılıklar: öğretmenler tek tohum, 100 binlik karma veride damıtılmış öğrenci de tek tohum; PhreshPhish
-   test E6'da açılmıştı; yanlış alarm hâlâ %7.5–13, tek başına kullanıma yeterli değil.
+   test E6'da açılmıştı; yanlış alarm hâlâ %6.5–13, tek başına kullanıma yeterli değil.
 
 ### 4.8 E7 ve E8: gerçekçi işletme noktası ve gerçek-site denemesi (ek analiz)
 
@@ -487,7 +509,7 @@ test'e uygulandı. Kimlik avı oranı π olan bir trafikte kesinlik = recall·π
 tohumlu öğrenci topluluğu (olasılık ortalaması, `mixed300k`) tek öğrencilerden daha iyi: makro-F1 0.9135 (tek
 öğrenciler 0.897–0.907, ortalama ≈ 0.902), FPR 0.072, recall 0.903.
 
-**Tablo 16.** Gerçekçi işletme noktaları (üç tohumlu öğrenci topluluğu, PhreshPhish)
+**Tablo 17.** Gerçekçi işletme noktaları (üç tohumlu öğrenci topluluğu, PhreshPhish)
 
 | Hedef FPR (val) | Dış kümede FPR | Dış kümede recall | Kesinlik (π = 0.5) | (π = 0.1) | (π = 0.01) | (π = 0.001) |
 |---|---|---|---|---|---|---|
@@ -507,7 +529,7 @@ bir arama sonucu sayfası. Alan adları burada tür olarak yazıldı. Nedeni eğ
 meşru URL'ler ağırlıkla kök sayfa ve haber/içerik sitelerinden geliyor. Veriyi genişleten ya da değiştiren üç bölme (`wide`, `wide2`, `wide3`) ile dört eğitim yapıldı (hepsi PhreshPhish
 test kümesi etkisi altında):
 
-**Tablo 17.** Gerçek-site denemeleri (ek analiz)
+**Tablo 18.** Gerçek-site denemeleri (ek analiz)
 
 | Deneme | Eklenen meşru veri | PhreshPhish makro-F1 | Gözlem |
 |---|---|---|---|
@@ -604,8 +626,8 @@ Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zam
 ### 5.6 Deney tasarımı
 
 - Ana deneylerde bütün öğrenciler tek bir öğretmenden (tohum 42) damıtıldı; çok öğretmenli damıtma yalnızca
-  ek analizde denendi (Bölüm 4.7); öğretmen tohumunun damıtmaya etkisi
-  incelenmedi.
+  ek analizde denendi (Bölüm 4.7). Öğretmen tohumunun damıtmaya etkisi incelenmedi; ek analizdeki GRU ve
+  Transformer öğretmenler de tek tohumludur.
 - α yalnızca {0, 0.5} için denendi; α'nın tam bir taraması yapılmadı.
 - Karar eşiği 0.5'te sabit tutuldu; eşik ayarı (ör. FPR hedefine göre) yapılmadı (ana sonuçlarda; E7/E8 ek
   analizinde eşik doğrulamada seçildi).
@@ -630,7 +652,7 @@ prototipidir; Bölüm 5.2'deki kısa yol nedeniyle tek başına bir güvenlik ka
 
 ### 5.9 Gerçek sitelerde yanlış alarm
 
-PhreshPhish'e göre karma eğitimde yanlış alarm %7.5–13 aralığında kalıyor (Bölüm 4.7). Demoda elle denenen
+PhreshPhish'e göre karma eğitimde yanlış alarm %6.5–13 aralığında kalıyor (Bölüm 4.7). Demoda elle denenen
 meşru sitelerin bir kısmında (küçük/bilinmeyen alan adı, marka kelimesi içeren alan adı, uygulama paneli URL'si)
 model yüksek kimlik avı olasılığı verdi (Bölüm 4.8). Eğitim verisini genişleten denemeler (FineWeb yollu URL'ler,
 Tranco kök URL'leri, daha büyük model, `www.`/şema rastgeleleştirme) bunu tam gidermedi. PhreshPhish tabanlı sayılar da iyimser olabilir:
@@ -655,17 +677,19 @@ geliyor (Bölüm 4.8); bunu kırmayı deneyen eğitim PhreshPhish başarımını
   neredeyse tamamı kimlik avı sayıldı. Kısa yol gerçek genellemeyi bozuyor. Girdi alan adına indirgenince
   genelleme artıyor (0.756), ama basit bir TF-IDF + LR de aynı düzeye ulaşıyor (ek analiz). Öğrenciler de PhreshPhish'te öğretmenler gibi çöktü (makro-F1 0.255).
 - **Ek analiz:** PhreshPhish'in eğitim bölmesi de eklenince çöküş büyük ölçüde gideriliyor (öğretmen 0.908, öğrenci 0.903;
-  tek tohum), ama 0.5 eşiğinde yanlış alarm %7–8 düzeyinde kalıyor. Bu daha zor veride çok öğretmenli damıtma doğrulamada küçük bir
-  kazanç verdi (0.9655 → 0.9674, 3 tohum); tek öğretmenliden iyi olduğu söylenemez.
+  tek tohum), ama 0.5 eşiğinde yanlış alarm %6.5–8 düzeyinde kalıyor. Bu daha zor veride çok öğretmenli damıtma hem doğrulamada
+  (0.9655 → 0.9674) hem PhreshPhish testinde (0.9032 → 0.9081) küçük bir kazanç verdi (3 tohum); tek öğretmenliden
+  iyi olduğu söylenemez.
 - **Gelecek çalışma:** biçim dengelenmiş bir veri seti (meşru URL'lerde yol ve `http` örnekleri), zamana
-  göre bölme, damıtma kazancının bağımsız bir test kümesinde ve daha büyük bir öğretmen–öğrenci açığında sınanması.
+  göre bölme, ek analizde en yüksek sonucu veren GRU'nun (0.9252, tek tohum) farklı tohumlarla ve tek başına öğretmen
+  olarak denenmesi, damıtma kazancının bağımsız bir test kümesinde ve daha büyük bir öğretmen–öğrenci açığında sınanması.
 
 ## 7. Yapay zekâ kullanım beyanı
 
 Bu projede iki üye de üretken yapay zekâ araçları kullandı. Kullanım her PR'ın "Yapay zekâ kullanımı"
 bölümünde kayıt altına alındı; aşağıdaki tablo bu kayıtların özetidir.
 
-**Tablo 18.** Yapay zekâ kullanımı
+**Tablo 19.** Yapay zekâ kullanımı
 
 | Üye | Araç | Kullanıldığı işler (PR) |
 |---|---|---|
@@ -682,9 +706,11 @@ inceledi. `[Utku ve Mehmet bu son cümleyi okuyup onaylamalı.]`
 
 ## Kaynaklar
 
+- Cho, K. vd. (2014). Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. EMNLP.
+- Dalton, T. vd. (2025). PhreshPhish: A Real-World, High-Quality, Large-Scale Phishing Website Dataset and Benchmark. arXiv:2507.10854. (Veri: Hugging Face; sürüm bilgisi `results/tables/cross_dataset_manifest.json`.)
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
 - Le, H., Pham, Q., Sahoo, D., Hoi, S. C. H. (2018). URLNet: Learning a URL Representation with Deep Learning for Malicious URL Detection. arXiv:1802.03162.
-- PhreshPhish veri seti (Hugging Face); sürüm bilgisi `results/tables/cross_dataset_manifest.json`.
 - Prasad, A., Chandra, S. (2024). PhiUSIIL: A diverse security profile empowered phishing URL detection framework. Computers & Security.
 - Selvaraju, R. R. vd. (2017). Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization. ICCV.
 - Sundararajan, M., Taly, A., Yan, Q. (2017). Axiomatic Attribution for Deep Networks. ICML.
+- Vaswani, A. vd. (2017). Attention Is All You Need. NeurIPS.

@@ -68,8 +68,8 @@ Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zam
 ### 5.6 Deney tasarımı
 
 - Ana deneylerde bütün öğrenciler tek bir öğretmenden (tohum 42) damıtıldı; çok öğretmenli damıtma yalnızca
-  ek analizde denendi (Bölüm 4.7); öğretmen tohumunun damıtmaya etkisi
-  incelenmedi.
+  ek analizde denendi (Bölüm 4.7). Öğretmen tohumunun damıtmaya etkisi incelenmedi; ek analizdeki GRU ve
+  Transformer öğretmenler de tek tohumludur.
 - α yalnızca {0, 0.5} için denendi; α'nın tam bir taraması yapılmadı.
 - Karar eşiği 0.5'te sabit tutuldu; eşik ayarı (ör. FPR hedefine göre) yapılmadı (ana sonuçlarda; E7/E8 ek
   analizinde eşik doğrulamada seçildi).
@@ -94,7 +94,7 @@ prototipidir; Bölüm 5.2'deki kısa yol nedeniyle tek başına bir güvenlik ka
 
 ### 5.9 Gerçek sitelerde yanlış alarm
 
-PhreshPhish'e göre karma eğitimde yanlış alarm %7,5–13 aralığında kalıyor (Bölüm 4.7). Demoda elle denenen
+PhreshPhish'e göre karma eğitimde yanlış alarm %6,5–13 aralığında kalıyor (Bölüm 4.7). Demoda elle denenen
 meşru sitelerin bir kısmında (küçük/bilinmeyen alan adı, marka kelimesi içeren alan adı, uygulama paneli URL'si)
 model yüksek kimlik avı olasılığı verdi (Bölüm 4.8). Eğitim verisini genişleten denemeler (FineWeb yollu URL'ler,
 Tranco kök URL'leri, daha büyük model, `www.`/şema rastgeleleştirme) bunu tam gidermedi. PhreshPhish tabanlı sayılar da iyimser olabilir:
@@ -119,10 +119,12 @@ geliyor (Bölüm 4.8); bunu kırmayı deneyen eğitim PhreshPhish başarımını
   neredeyse tamamı kimlik avı sayıldı. Kısa yol gerçek genellemeyi bozuyor. Girdi alan adına indirgenince
   genelleme artıyor (0.756), ama basit bir TF-IDF + LR de aynı düzeye ulaşıyor (ek analiz). Öğrenciler de PhreshPhish'te öğretmenler gibi çöktü (makro-F1 0.255).
 - **Ek analiz:** PhreshPhish'in eğitim bölmesi de eklenince çöküş büyük ölçüde gideriliyor (öğretmen 0.908, öğrenci 0.903;
-  tek tohum), ama 0.5 eşiğinde yanlış alarm %7–8 düzeyinde kalıyor. Bu daha zor veride çok öğretmenli damıtma doğrulamada küçük bir
-  kazanç verdi (0.9655 → 0.9674, 3 tohum); tek öğretmenliden iyi olduğu söylenemez.
+  tek tohum), ama 0.5 eşiğinde yanlış alarm %6,5–8 düzeyinde kalıyor. Bu daha zor veride çok öğretmenli damıtma hem doğrulamada
+  (0.9655 → 0.9674) hem PhreshPhish testinde (0.9032 → 0.9081) küçük bir kazanç verdi (3 tohum); tek öğretmenliden
+  iyi olduğu söylenemez.
 - **Gelecek çalışma:** biçim dengelenmiş bir veri seti (meşru URL'lerde yol ve `http` örnekleri), zamana
-  göre bölme, damıtma kazancının bağımsız bir test kümesinde ve daha büyük bir öğretmen–öğrenci açığında sınanması.
+  göre bölme, ek analizde en yüksek sonucu veren GRU'nun (0.9252, tek tohum) farklı tohumlarla ve tek başına öğretmen
+  olarak denenmesi, damıtma kazancının bağımsız bir test kümesinde ve daha büyük bir öğretmen–öğrenci açığında sınanması.
 
 ## 7. Yapay zekâ kullanım beyanı
 

@@ -313,7 +313,7 @@ Yorum:
    PhreshPhish testi bu karara da etki etti. Bölme şu komutla üretilir (çıktı gitignore'dadır):
    `python scripts/prepare_mixed_split.py --max-extra 300000 --output data/processed/split_mixed300k.parquet
    --audit results/tables/mixed300k_split_manifest.json` (süzmeden sonra 166.278 ek satır kalır).
-5. **Çok öğretmenli damıtma** (`mixed300k`, T = 1, α = 0.5, yalnızca doğrulama). Öğrenci, farklı yapıda üç
+5. **Çok öğretmenli damıtma** (`mixed300k`, T = 1, α = 0.5). Öğrenci, farklı yapıda üç
    öğretmenin (CNN, çift yönlü GRU, 2 katmanlı Transformer; hepsi tohum 42, 102–117 bin parametre) olasılık
    ortalamasından öğrendi. Öğretmenlerin val makro-F1'i 0.9682, 0.9659 ve 0.9498; ortalamalarınınki 0.9709.
    Öğrenciler 13.490 parametreli; 3 tohum:
@@ -329,11 +329,29 @@ Yorum:
    kaçırılan kimlik avlarının azalmasından geliyor. Üç öğretmenin tek öğretmenden iyi olduğu söylenemez: ortalama fark
    0.0008 ve tohum 2026'da tek öğretmenli önde. PhiUSIIL'de damıtma makro-F1'i değiştirmemişti (§4.2); burada küçük
    bir kazanç görülmesi, verinin daha zor olmasıyla açıklanabilir, ama bu bir hipotezdir. Aynı doğrulama kümesi erken
-   durdurmada da kullanıldığından skorlar biraz iyimser olabilir. Bu deney için eğitilen GRU, Transformer
-   ve öğrenciler hiçbir test kümesinde değerlendirilmedi; CNN öğretmen 4. maddedeki modeldir
-   (`multi_teacher_mixed300k_val.csv`).
+   durdurmada da kullanıldığından skorlar biraz iyimser olabilir (`multi_teacher_mixed300k_val.csv`).
+
+   Aynı modeller PhreshPhish testinde de ölçüldü (122.761 URL, eşik 0.5; `test_cross_multi_teacher.csv`):
+
+   <!-- tablo: Çok öğretmenli damıtma, PhreshPhish testi (öğrenciler 3 tohum, öğretmenler tohum 42) -->
+   | Model | Makro-F1 | PR-AUC | FPR | FNR | Damıtmasıza göre makro-F1 farkı (42 / 123 / 2026) |
+   |---|---|---|---|---|---|
+   | Öğrenci, damıtmasız | 0.9032 ± 0.0039 | 0.9545 ± 0.0019 | 0.084 ± 0.012 | 0.103 ± 0.010 | – |
+   | Öğrenci, tek öğretmenli (CNN) | 0.9069 ± 0.0021 | 0.9584 ± 0.0018 | 0.083 ± 0.007 | 0.096 ± 0.006 | −0.0008 / +0.0019 / +0.0098 |
+   | Öğrenci, üç öğretmenli | 0.9081 ± 0.0036 | 0.9585 ± 0.0018 | 0.083 ± 0.011 | 0.095 ± 0.008 | +0.0027 / +0.0059 / +0.0059 |
+   | Öğretmen CNN | 0.9081 | 0.9589 | 0.075 | 0.106 | – |
+   | Öğretmen GRU | **0.9252** | 0.9714 | 0.065 | 0.080 | – |
+   | Öğretmen Transformer | 0.8885 | 0.9386 | 0.079 | 0.146 | – |
+
+   Tablo doğrulamayla aynı yönde: üç öğretmenli öğrenci damıtmasızı üç tohumda da geçti (ortalama +0.005) ve CNN
+   öğretmenin makro-F1'ine onun yaklaşık dokuzda biri büyüklüğünde bir modelle ulaştı. Tek öğretmenliye karşı net bir
+   üstünlük yok: tohum 42 ve 123'te önde, 2026'da geride (ortalama fark 0.001). En yüksek sonucu GRU öğretmen verdi;
+   doğrulamada CNN'in biraz gerisindeydi ve tek tohumla eğitildi, bu yüzden üstünlüğü farklı tohumlarla
+   doğrulanmalıdır. CNN öğretmen 4. maddedeki modeldir; damıtmasız öğrenciler ise başka bir bilgisayarda yeniden
+   eğitildiğinden 4. madde ve Bölüm 4.8'deki değerlerden biraz farklıdır (ör. tohum 42: 0.9030 ve 0.9052).
+   PhreshPhish testi daha önce açıldığı için bu sonuçlar da ek analizdir.
 6. Sınırlılıklar: öğretmenler tek tohum, 100 binlik karma veride damıtılmış öğrenci de tek tohum; PhreshPhish
-   test E6'da açılmıştı; yanlış alarm hâlâ %7,5–13, tek başına kullanıma yeterli değil.
+   test E6'da açılmıştı; yanlış alarm hâlâ %6,5–13, tek başına kullanıma yeterli değil.
 
 ## 4.8 E7 ve E8: gerçekçi işletme noktası ve gerçek-site denemesi (ek analiz)
 
