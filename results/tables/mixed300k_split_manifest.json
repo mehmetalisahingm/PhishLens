@@ -1,0 +1,25 @@
+{
+  "revision": "eca603e0ecd4f698f8d4d226c088659e72681239",
+  "train_shards": 56,
+  "bytes_fetched": 19007037,
+  "raw_rows": 498255,
+  "clean_rows": 498232,
+  "removed_domain_or_url_overlap": 320126,
+  "extra_rows": 166278,
+  "extra_by_split": {
+    "train": 149697,
+    "val": 16581
+  },
+  "extra_by_label": {
+    "0": 93859,
+    "1": 72419
+  },
+  "final_by_split_source": {
+    "test/phiusiil": 36440,
+    "train/phiusiil": 163818,
+    "train/phreshphish_train": 149697,
+    "val/phiusiil": 35100,
+    "val/phreshphish_train": 16581
+  },
+  "note": "PhiUSIIL test satırları değişmedi; yalnızca alan adı süzmek için okundu."
+}
