@@ -21,7 +21,7 @@ Bu projede iki soru sorduk:
 
 Katkılarımız: (i) alan adı (eTLD+1) bazlı sızıntısız bölme ve tek seferlik test protokolü; (ii) damıtmanın bu
 veri setinde fayda sağlamadığının üç tohumla gösterilmesi ve nedeninin (tavan etkisi) belirlenmesi;
-(iii) yüksek skorun bir biçim kısa yoluna dayandığının kanıtlanması (yol/şema farkı) ve ikinci veri setinde
+(iii) yüksek skorun bir biçim kısa yoluna dayandığının gösterilmesi (yol/şema farkı) ve ikinci veri setinde
 çöküşün ölçülmesi; (iv) dağılım kaymasına karşı karma eğitim ve gerçekçi işletme noktası analizi (ek analiz);
 (v) URL üzerinde karakter bazında açıklama gösteren bir tarayıcı demosu.
 
@@ -45,7 +45,8 @@ sıcaklık seçimi yalnızca doğrulamada yapıldı.
 **PhreshPhish** (Hugging Face) ikinci, bağımsız dış kümedir (E6). PhiUSIIL eğitim ve doğrulama alan adlarıyla
 çakışan 45.295 satır çıkarıldıktan sonra 122.761 URL kaldı (76.330 meşru, 46.431 kimlik avı; 60.197 alan adı;
 `cross_dataset_manifest.json`). Bu küme üzerinde eğitim, eşik ayarı ya da model seçimi yapılmadı; ek analizlerde
-(E7, E8) eğitim kısmı kullanıldı ve bu açıkça belirtildi.
+(E7, E8) eğitim kısmı kullanıldı ve bu açıkça belirtildi. PhreshPhish, PhiUSIIL testinden önce açıldı;
+normalizasyonlu modeller ona bakılarak tasarlandı (Bölüm 5.4).
 
 **Biçim kısa yolu.** PhiUSIIL'de meşru URL'lerin hiçbirinde yol (path) yok; PhreshPhish'te meşru URL'lerin yaklaşık
 %90'ında var (`format_stats.csv`). Bu fark Bölüm 4.5–4.6'da modelin davranışını açıklıyor.

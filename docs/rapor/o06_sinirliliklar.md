@@ -70,7 +70,8 @@ Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zam
 - Bütün öğrenciler tek bir öğretmenden (tohum 42) damıtıldı; öğretmen tohumunun damıtmaya etkisi
   incelenmedi.
 - α yalnızca {0, 0.5} için denendi; α'nın tam bir taraması yapılmadı.
-- Karar eşiği 0.5'te sabit tutuldu; eşik ayarı (ör. FPR hedefine göre) yapılmadı.
+- Karar eşiği 0.5'te sabit tutuldu; eşik ayarı (ör. FPR hedefine göre) yapılmadı (ana sonuçlarda; E7/E8 ek
+  analizinde eşik doğrulamada seçildi).
 - Verimlilik tek bir dizüstü bilgisayarda (Intel Core i7-13700H) ölçüldü. Mutlak süreler makinenin anlık
   durumuna bağlıdır (ilk ölçüm ~7 kat yavaştı); yalnızca öğretmen/öğrenci oranı (~5 kat) güvenilirdir.
   Mobil ya da tarayıcı içi gerçek dağıtım ölçülmedi.

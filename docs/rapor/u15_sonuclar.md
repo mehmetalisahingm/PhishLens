@@ -3,7 +3,7 @@
 > **Durum:** Test kümesi sonuçları girildi (O-04, 18 Aralık). Aksi belirtilmedikçe tablolardaki sayılar
 > **doğrulama** kümesindendir ("model seçimi"); test sayıları "Test" etiketiyle ayrıca verilir. Test
 > sonuçlarına bakıldıktan sonra `docs/final_runs.txt`'teki 11 koşunun hiçbir ayarı değiştirilmedi.
-> Test sonrasında yapılan çalışmalar (§4.7 ve §4.8) ek analizdir.
+> Test kümesi dışındaki ek analizler (§4.7, §4.8) ayrıca belirtilmiştir.
 
 Ortak düzen: alan adı (eTLD+1) bazlı sızıntısız bölme, `max_len` = 256, tohumlar 42, 123, 2026,
 ortalama ± standart sapma (ddof = 1). Etiket: 1 = kimlik avı, 0 = meşru.
@@ -321,17 +321,17 @@ bir sinyal ya da inceleme kuyruğu için uygun. Negatif sınıfa 3 kat kayıp a�
 
 **Gerçek-site duman testi** (`scripts/check_sites.py`; 20 elle seçilmiş meşru ve 7 kimlik avı benzeri URL;
 istatistiksel kanıt değil, küçük bir örnek). Demoda kullanıcının denediği meşru sitelerde yüksek yanlış alarm
-görüldü: `mehmetalisahin.com.tr` (küçük, bilinmeyen alan adı), `instagram.com` (marka kelimesi), uygulama
-panelleri (`work.mercor.com/home?tab=...`), `google.com/search?q=a`. Nedeni eğitim verisinin dar olması:
+görüldü: küçük bir kişisel site (bilinmeyen alan adı), marka adlı bir kök URL, bir uygulama paneli URL'si ve
+bir arama sonucu sayfası. Alan adları burada tür olarak yazıldı. Nedeni eğitim verisinin dar olması:
 meşru URL'ler ağırlıkla kök sayfa ve haber/içerik sitelerinden geliyor. Üç deneme yapıldı (hepsi PhreshPhish
 test kümesi etkisi altında):
 
 | Deneme | Eklenen meşru veri | PhreshPhish makro-F1 | Gözlem |
 |---|---|---|---|
-| `mixed300k` (öğrenci) | – | 0.903 | `mehmetalisahin.com.tr` 1.00, `mercor` 1.00, `google.com/search` 0.99 |
-| `wide` (öğrenci) | FineWeb yollu URL'ler (~144 bin) + taze kimlik avı (Phishing.Database, ~144 bin) | 0.906 | `google.com/search` 0.02, `mercor` 0.48, `youtube` 0.43; kök URL'ler (`mehmetalisahin`, `example.org`) hâlâ ≈ 1.00 |
-| `wide2` (öğrenci) | + Tranco 3 bin–1 milyon arası kök URL'ler (~81 bin) | 0.872 | `example.org` 0.20, `youtube` 0.03; `github`, `medium`, `mail.google.com`, `instagram.com` hâlâ yüksek, recall %92 → %82 |
-| `wide2` (öğretmen, 4 epoch'ta kesildi) | aynı | 0.867 | bazı siteler düzeldi, `youtube` 0.61 ve `accounts.google.com` 0.92 kötüleşti |
+| `mixed300k` (öğrenci) | – | 0.903 | küçük kişisel site 1.00, uygulama paneli 1.00, arama sayfası 0.99 |
+| `wide` (öğrenci) | FineWeb yollu URL'ler (~144 bin) + taze kimlik avı (Phishing.Database, ~144 bin) | 0.906 | arama sayfası 0.02, uygulama paneli 0.48, video sayfası 0.43; kök URL'ler (küçük kişisel site, `example.org`) hâlâ ≈ 1.00 |
+| `wide2` (öğrenci) | + Tranco 3 bin–1 milyon arası kök URL'ler (~81 bin) | 0.872 | `example.org` 0.20, video sayfası 0.03; kod barındırma, blog, web posta ve marka adlı kök URL'ler hâlâ yüksek, recall %92 → %82 |
+| `wide2` (öğretmen, 4 epoch'ta kesildi) | aynı | 0.867 | bazı siteler düzeldi, video sayfası 0.61 ve hesap giriş sayfası 0.92 kötüleşti |
 | `wide3` (öğrenci) | `wide2` + eğitim satırlarının %80'inde `www.` ve `http/https` etiketten bağımsız rastgeleleştirildi (`prepare_aug_split.py`) | 0.857 | `www.` etkisi daraldı, genel tablo düzelmedi (aşağıya bak) |
 
 Her denemede 7 kimlik avı benzeri URL'nin tamamı yakalandı (0.99–1.00). Hiçbir deneme meşru örneklerin
@@ -342,8 +342,8 @@ sitelerde (marka, uygulama paneli) ve küçük/bilinmeyen alan adlarında yanlı
 `http://` işaretlerinden geldiğini ölçtük. Eğitim verisinde `www.` olan URL'lerin %19'u, olmayanların %57'si
 kimlik avı (PhiUSIIL'de meşru URL'lerin %100'ünde `www.` var). Meşru doğrulama URL'lerinde yanlış alarm
 `www.` yokken %8.8, varken %0.9; aynı site `www.`'li ve `www.`'siz sorulunca olasılık çok değişiyor
-(`mehmetalisahin.com.tr` 0.77 → 0.07, `example.org` 0.20 → 0.006, `youtube.com/watch?v=...` 0.87 → 0.03).
-`wide3` bu farkı daralttı (`mehmetalisahin.com.tr` 0.62 → 0.31) ama meşru yanlış alarmı düzeltmedi (`www.` yokken
+(küçük kişisel site 0.77 → 0.07, `example.org` 0.20 → 0.006, video sayfası 0.87 → 0.03).
+`wide3` bu farkı daralttı (küçük kişisel site 0.62 → 0.31) ama meşru yanlış alarmı düzeltmedi (`www.` yokken
 %8.4, varken %2.9; kimlik avı yakalama %88.9 → %85.8) ve PhreshPhish makro-F1'ini 0.857'ye düşürdü
 (FPR %10.3, recall %81; `test_cross_wide3_student.csv`). Sonuç: `www.`/şema kısa yolu hatanın yalnızca bir parçası.
 
@@ -353,8 +353,8 @@ eşleşme) Tranco'nun en popüler 5.000 alan adı arasındaysa karar "Bilinen si
 olasılığı yanında gösterilir ve "Beyaz liste: kapalı" düğmesiyle ham model görülebilir. Kullanıcı bilgisi içeren
 URL'ler (`site@evil`), alt alan adları ve içerik barındıran ya da yönlendirme yapan adresler (ör. `docs.google.com`,
 `sites.google.com`, `github.io`, `bit.ly`) beyaz listeye alınmaz. Bu katman modelin başarımını değiştirmez ve
-raporlanan makro-F1/FPR sayılarına dahil değildir. Listede olmayan meşru siteler (ör. `mehmetalisahin.com.tr`,
-`work.mercor.com`, `mail.google.com`) yine modelin ham çıktısıyla değerlendirilir ve yanlış alarm verir.
+raporlanan makro-F1/FPR sayılarına dahil değildir. Listede olmayan meşru siteler (ör. küçük kişisel site,
+uygulama paneli, web posta) yine modelin ham çıktısıyla değerlendirilir ve yanlış alarm verir.
 
 ## Kaynaklar (bu bölüm için)
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
