@@ -33,13 +33,14 @@ kalır (`split_domain_summary.csv`). Etiket: 1 = kimlik avı, 0 = meşru.
 **Bölme.** URL'ler kayıtlı alan adına (eTLD+1) göre bölünür; aynı sitenin bütün URL'leri tek kümede kalır, böylece
 test kümesinde eğitimde görülmüş bir site bulunmaz. Rastgele bölme yalnızca E3'te karşılaştırma için kullanıldı.
 
+<!-- tablo: Alan adı bazlı bölmenin özeti -->
 | Bölme | URL | Kimlik avı oranı | Alan adı |
 |---|---|---|---|
 | Eğitim | 163.818 | 0.424 | 125.822 |
 | Doğrulama | 35.100 | 0.424 | 27.362 |
 | Test | 36.440 | 0.445 | 22.325 |
 
-Test kümesi proje boyunca bir kez, 18 Aralık'ta (O-04), ayarlar dondurulduktan sonra açıldı. Model, eşik ve
+Test kümesi proje boyunca bir kez, 18 Aralık'ta, ayarlar dondurulduktan sonra açıldı. Model, eşik ve
 sıcaklık seçimi yalnızca doğrulamada yapıldı.
 
 **PhreshPhish** (Hugging Face) ikinci, bağımsız dış kümedir (E6). PhiUSIIL eğitim ve doğrulama alan adlarıyla
@@ -47,6 +48,8 @@ sıcaklık seçimi yalnızca doğrulamada yapıldı.
 `cross_dataset_manifest.json`). Bu küme üzerinde eğitim, eşik ayarı ya da model seçimi yapılmadı; ek analizlerde
 (E7, E8) eğitim kısmı kullanıldı ve bu açıkça belirtildi. PhreshPhish, PhiUSIIL testinden önce açıldı;
 normalizasyonlu modeller ona bakılarak tasarlandı (Bölüm 5.4).
+
+<!-- sekil: ../../results/figures/url_length_distribution.png | PhiUSIIL'de sınıflara göre URL uzunluğu dağılımı (kırmızı: kimlik avı, yeşil: meşru) -->
 
 **Biçim kısa yolu.** PhiUSIIL'de meşru URL'lerin hiçbirinde yol (path) yok; PhreshPhish'te meşru URL'lerin yaklaşık
 %90'ında var (`format_stats.csv`). Bu fark Bölüm 4.5–4.6'da modelin davranışını açıklıyor.
@@ -83,6 +86,7 @@ düzeyinde atıf; açıklamalar URL biçiminin (şema, yol) kararı nasıl belir
 
 **Deney listesi.**
 
+<!-- tablo: Deney listesi -->
 | Kod | Deney | Bölüm |
 |---|---|---|
 | E1 | Ana karşılaştırma: çoğunluk, TF-IDF + LR, öğretmen, damıtmasız ve damıtılmış öğrenci | 4.1 |
@@ -92,11 +96,12 @@ düzeyinde atıf; açıklamalar URL biçiminin (şema, yol) kararı nasıl belir
 | E5 | Verimlilik: parametre, boyut, CPU ms/URL | 4.4 |
 | XAI | Integrated Gradients, Grad-CAM, kısa yol testleri | 4.5 |
 | E6 | Veri setleri arası genelleme (PhreshPhish) | 4.6 |
-| E7 | Karma eğitim, eşik seçimi, daha fazla veri (ek analiz) | 4.7 |
+| E7 | Karma eğitim, eşik seçimi, daha fazla veri, çok öğretmenli damıtma (ek analiz) | 4.7 |
 | E8 | Gerçekçi işletme noktası ve gerçek-site denemesi (ek analiz) | 4.8 |
 
 **Demo.** `demo/` altında tarayıcıda çalışan, sunucuya URL göndermeyen bir arayüz: öğrenci ve öğretmen ağırlıkları
-JavaScript'e aktarıldı, karakter bazında açıklama gösterilir. Popüler site uyarısı model çıktısını değiştirmez.
+JavaScript'e aktarıldı, karakter bazında açıklama gösterilir. Modelden önce, açılıp
+kapatılabilen bir beyaz liste katmanı vardır; modelin kendi olasılığını değiştirmez ve raporlanan sayılara girmez (Bölüm 4.8).
 
 ## Kaynaklar (bu bölüm için)
 - Prasad, A., Chandra, S. (2024). PhiUSIIL: A diverse security profile empowered phishing URL detection framework. Computers & Security.
