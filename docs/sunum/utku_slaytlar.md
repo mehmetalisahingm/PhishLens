@@ -2,7 +2,7 @@
 
 > O-08 taslağı. Toplam 10 dakika; Utku'nun kısmı ~5 dakika, slayt başına ~1 dakika.
 > Her slaytta: **ekranda ne var**, **ne söylenecek** (konuşma metni) ve **olası sorular**.
-> Sayılar doğrulama kümesinden; test sonuçları (O-04, 18 Aralık) ilgili yerlere girdi.
+> Aksi yazmadıkça sayılar doğrulama kümesinden; test sonuçları (O-04, 18 Aralık) "test" diye belirtildi.
 > Mehmet'in 1–5. slaytları: problem, veri, sızıntısız bölme, baseline, öğretmen.
 
 ---
@@ -20,6 +20,8 @@
 | Öğrenci, damıtmasız | 0.99748 ± 0.00009 | 0.99844 |
 | Öğrenci, damıtılmış (T = 1) | 0.99748 ± 0.00006 | 0.99858 |
 
+- Alt satır: **Test (makro-F1): öğretmen 0,99928 · damıtmasız 0,99924 · damıtılmış 0,99925**
+
 **Konuşma metni**
 > "Öğretmenin bilgisini on kat küçük bir öğrenciye aktarmak için bilgi damıtma kullandık. Öğrenci hem
 > gerçek etiketten hem de öğretmenin yumuşatılmış olasılıklarından öğreniyor. Sıcaklık T bu olasılıkları
@@ -27,7 +29,8 @@
 > anlamı T değişince kaymıyor. Üç sıcaklık denedik, en iyisi T = 1 oldu ama farklar gürültü düzeyindeydi.
 > Asıl sonuç şu: üç tohumda damıtma makro-F1'i iyileştirmedi, iki öğrenci de 0,99748. Nedeni tavan
 > etkisi: öğretmenle öğrenci arasındaki fark zaten on binde bir; damıtmanın kapatacağı bir açık yok.
-> Tek tutarlı fark PR-AUC'de, yani olasılık sıralaması biraz düzeliyor."
+> Test kümesi de aynı şeyi söyledi: 0,99924'e karşı 0,99925. Doğrulamada PR-AUC'de gördüğümüz küçük
+> avantaj da testte tekrarlanmadı."
 
 **Olası sorular**
 - *T² neden var?* → T'ye bölünce yumuşak hedef teriminin gradyanı ~1/T² küçülür; T² bunu telafi eder,
@@ -35,6 +38,9 @@
 - *Damıtma neden işe yaramadı?* → Tavan etkisi; öğrenci damıtmasız da öğretmen seviyesinde. Ayrıca
   modeller basit bir biçim kuralı öğreniyor (slayt 8), öğretmenin aktaracağı ek "karanlık bilgi" az.
 - *Neden 3 tohum?* → Tek tohumla damıtma +0,00015 gösterdi; 3 tohumla bunun şans olduğu çıktı.
+- *Daha zor bir veride damıtma işe yarar mı?* → Ek analizde (karma veri, 3 tohum, doğrulama) küçük bir kazanç
+  gördük: damıtmasız 0,9655, tek öğretmenli 0,9667, üç öğretmenli (CNN + GRU + Transformer) 0,9674. Üç
+  öğretmenli, damıtmasızı üç tohumda da geçti; ama tek öğretmenliden iyi olduğunu söyleyemeyiz.
 
 ---
 
@@ -120,8 +126,8 @@
 > alan adına göre bölmek onu çözmüyor. Bu yüzden modelleri hiç görmedikleri ikinci bir veri setinde,
 > PhreshPhish'te test ettik. XAI bulgusundan sonra modelin çökeceğini öngörüp bunu sonuçtan önce
 > yazmıştık. Öyle de oldu: öğretmenin makro-F1'i 0,9976'dan 0,254'e düştü, meşru URL'lerin neredeyse
-> hepsine kimlik avı dedi. Çünkü orada meşru URL'lerin çoğunun yolu var ve model 'yol varsa kimlik avı'
-> kuralını öğrenmişti. Yani bu veri setindeki yüksek skor, gerçek dünyaya genellenmiyor."
+> hepsine kimlik avı dedi. Öğrenciler de aynı şekilde çöktü: 0,255. Çünkü orada meşru URL'lerin çoğunun
+> yolu var ve model 'yol varsa kimlik avı' kuralını öğrenmişti. Yani bu veri setindeki yüksek skor, gerçek dünyaya genellenmiyor."
 
 **Olası sorular**
 - *Bu model gerçek hayatta kullanılabilir mi?* → Hayır; E6 bunu gösterdi: yollu meşru URL'lerin neredeyse
@@ -134,7 +140,8 @@
 - *Şema ve `www.`'yi silmek yetmedi mi?* → Hayır (0,332); yol duruyor ve PhiUSIIL'de yol yalnızca kimlik
   avında var.
 - *PhreshPhish'i test kümesinden önce mi açtınız?* → Evet, raporda açıkça yazdık. Teste giren koşular
-  bundan sonra değişmedi; öğrencilerin E6 sonucu ana testle birlikte alınacak.
+  bundan sonra değişmedi; öğrencilerin E6 sonucunu ana testle birlikte aldık:
+  onlar da çöktü (0,255), damıtma bunu düzeltmedi.
 
 ---
 
@@ -144,16 +151,16 @@
 1. Sızıntısız bölmede karakter CNN'leri doğrulamada ~0,9975, **testte ~0,9992–0,9993** makro-F1
 2. 12 bin parametreli öğrenci ≈ öğretmen; 9,5× küçük, ~5× hızlı
 3. Damıtma bu veri setinde fark yaratmadı (tavan etkisi)
-4. XAI: modeller URL biçimine dayanıyor; bütün hatalar bu kısa yoldan
-5. E6: ikinci veri setinde öğretmen 0,9976 → 0,254; yüksek skor genellenmiyor
-6. Gelecek: biçim dengelenmiş veri, zamana göre bölme, daha zor bir veri setinde damıtma
+4. XAI: modeller URL biçimine dayanıyor; doğrulamada kaçırılan bütün kimlik avları bu kısa yoldan
+5. E6: ikinci veri setinde öğretmen 0,254, öğrenciler 0,255 (doğrulamada ~0,9975); yüksek skor genellenmiyor
+6. Gelecek: biçim dengelenmiş veri, zamana göre bölme, daha zor veride damıtma (ek analizde küçük kazanç)
 
 **Konuşma metni**
 > "Özetle: küçük bir karakter CNN'i, büyük modelle aynı başarıyı on kat daha küçük ve beş kat daha hızlı
 > sağlıyor. Damıtma bu veri setinde fark yaratmadı, çünkü kapatılacak bir açık yoktu. En önemli bulgumuz
 > açıklanabilirlikten geldi: yüksek skorlar büyük ölçüde URL biçiminden kaynaklanıyor ve ikinci veri
-> setinde bu skorlar çöküyor. Bu, kimlik avı
-> veri setlerinin nasıl toplandığına dikkat edilmesi gerektiğini gösteriyor. Gelecekte biçim dengelenmiş
+> setinde bu skorlar çöküyor. Bu, kimlik avı veri setlerinin nasıl toplandığına dikkat edilmesi
+> gerektiğini gösteriyor. Gelecekte biçim dengelenmiş
 > bir veri setiyle ve zamana göre bölmeyle çalışmayı öneriyoruz. Teşekkürler."
 
 ---
