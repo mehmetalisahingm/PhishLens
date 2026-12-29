@@ -294,8 +294,26 @@ Yorum:
    PhreshPhish testi bu karara da etki etti. Bölme şu komutla üretilir (çıktı gitignore'dadır):
    `python scripts/prepare_mixed_split.py --max-extra 300000 --output data/processed/split_mixed300k.parquet
    --audit results/tables/mixed300k_split_manifest.json` (süzmeden sonra 166.278 ek satır kalır).
-5. Sınırlılıklar: öğretmen ve damıtılmış öğrenci tek tohum; PhreshPhish test E6'da açılmıştı; yanlış
-   alarm hâlâ %7,5–13, tek başına kullanıma yeterli değil.
+5. **Çok öğretmenli damıtma** (`mixed300k`, T = 1, α = 0.5, yalnızca doğrulama). Öğrenci, farklı yapıda üç
+   öğretmenin (CNN, çift yönlü GRU, 2 katmanlı Transformer; hepsi tohum 42, 102–117 bin parametre) olasılık
+   ortalamasından öğrendi. Öğretmenlerin val makro-F1'i 0.9682, 0.9659 ve 0.9498; ortalamalarınınki 0.9709.
+   Öğrenciler 13.490 parametreli; 3 tohum:
+
+   | Öğrenci | Val makro-F1 | PR-AUC | FPR | FNR | Damıtmasıza göre makro-F1 farkı (42 / 123 / 2026) |
+   |---|---|---|---|---|---|
+   | Damıtmasız | 0.9655 ± 0.0007 | 0.9929 ± 0.0001 | 0.025 ± 0.002 | 0.045 ± 0.002 | – |
+   | Tek öğretmenli (CNN) | 0.9667 ± 0.0009 | 0.9935 ± 0.0003 | 0.024 ± 0.002 | 0.044 ± 0.004 | +0.0001 / +0.0009 / +0.0026 |
+   | Üç öğretmenli (CNN + GRU + Transformer) | 0.9674 ± 0.0003 | 0.9935 ± 0.0002 | 0.026 ± 0.004 | 0.040 ± 0.004 | +0.0013 / +0.0025 / +0.0020 |
+
+   Üç öğretmenli öğrenci damıtmasızı üç tohumda da geçti; kazanç küçük (ortalama +0.002) ve yanlış alarmdan değil
+   kaçırılan kimlik avlarının azalmasından geliyor. Üç öğretmenin tek öğretmenden iyi olduğu söylenemez: ortalama fark
+   0.0008 ve tohum 2026'da tek öğretmenli önde. PhiUSIIL'de damıtma makro-F1'i değiştirmemişti (§4.2); burada küçük
+   bir kazanç görülmesi, verinin daha zor olmasıyla açıklanabilir, ama bu bir hipotezdir. Aynı doğrulama kümesi erken
+   durdurmada da kullanıldığından skorlar biraz iyimser olabilir. Bu deney için eğitilen GRU, Transformer
+   ve öğrenciler hiçbir test kümesinde değerlendirilmedi; CNN öğretmen 4. maddedeki modeldir
+   (`multi_teacher_mixed300k_val.csv`).
+6. Sınırlılıklar: öğretmenler tek tohum, 100 binlik karma veride damıtılmış öğrenci de tek tohum; PhreshPhish
+   test E6'da açılmıştı; yanlış alarm hâlâ %7,5–13, tek başına kullanıma yeterli değil.
 
 ## 4.8 E7 ve E8: gerçekçi işletme noktası ve gerçek-site denemesi (ek analiz)
 

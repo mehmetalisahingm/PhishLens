@@ -67,7 +67,8 @@ Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zam
 
 ### 5.6 Deney tasarımı
 
-- Bütün öğrenciler tek bir öğretmenden (tohum 42) damıtıldı; öğretmen tohumunun damıtmaya etkisi
+- Ana deneylerde bütün öğrenciler tek bir öğretmenden (tohum 42) damıtıldı; çok öğretmenli damıtma yalnızca
+  ek analizde denendi (Bölüm 4.7); öğretmen tohumunun damıtmaya etkisi
   incelenmedi.
 - α yalnızca {0, 0.5} için denendi; α'nın tam bir taraması yapılmadı.
 - Karar eşiği 0.5'te sabit tutuldu; eşik ayarı (ör. FPR hedefine göre) yapılmadı (ana sonuçlarda; E7/E8 ek
