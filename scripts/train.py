@@ -4,6 +4,7 @@
   python scripts/train.py --model teacher --seed 42
   python scripts/train.py --model student --seed 42                              # damıtmasız (α = 0)
   python scripts/train.py --model student --distill runs/teacher_s42/best.pt --T 4 --alpha 0.5 --seed 42
+  python scripts/train.py --model student --distill runs/teacher_s42/best.pt runs/teacher_s123/best.pt --T 1   # çok öğretmenli
   python scripts/train.py --model teacher --split-file data/processed/split_random.parquet   # E3
   python scripts/train.py --model teacher --max-len 128                                       # E4
 
@@ -20,7 +21,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from phishlens.data import NORMALIZE_LEVELS, normalize_series  # noqa: E402
-from phishlens.distill import make_distill_loss  # noqa: E402
+from phishlens.distill import EnsembleTeacher, make_distill_loss  # noqa: E402
 from phishlens.metrics import classification_report_dict  # noqa: E402
 from phishlens.models import build_model  # noqa: E402
 from phishlens.train import URLDataset, make_loader, predict_proba, train_model  # noqa: E402
@@ -35,13 +36,16 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--split-file", default=None)
     ap.add_argument("--max-len", type=int, default=None)
-    ap.add_argument("--distill", default=None, help="öğretmen checkpoint klasörü/best.pt")
+    ap.add_argument("--distill", nargs="+", default=None,
+                    help="öğretmen checkpoint klasörü/best.pt; birden fazla verilirse olasılıklarının ortalamasından damıtılır")
     ap.add_argument("--T", type=float, default=None)
     ap.add_argument("--alpha", type=float, default=None)
     ap.add_argument("--name", default=None)
     ap.add_argument("--normalize", choices=NORMALIZE_LEVELS, default=None,
                     help="URL kısa yol azaltma: none | basic (şema, www., sondaki /) | host (yalnızca alan adı)")
     a = ap.parse_args()
+    if a.distill and len({Path(p).resolve() for p in a.distill}) != len(a.distill):
+        ap.error("--distill: aynı öğretmen birden fazla kez verildi")
 
     cfg = load_config(a.config)
     if a.normalize: cfg["data"]["normalize"] = a.normalize
@@ -50,6 +54,7 @@ def main():
     if a.split_file: cfg["data"]["split_file"] = a.split_file
     if a.T is not None: cfg["distill"]["temperature"] = a.T
     if a.alpha is not None: cfg["distill"]["alpha"] = a.alpha
+    if a.distill: cfg["distill"]["teachers"] = [Path(p).as_posix() for p in a.distill]   # result.json'a yazılsın
     set_seed(a.seed)
     dev = get_device()
 
@@ -57,6 +62,7 @@ def main():
     kind = "distilled" if a.distill else a.model
     name = a.name or f"{kind}_{split_tag}_L{cfg['data']['max_len']}_s{a.seed}"
     if a.distill and not a.name: name += f"_T{cfg['distill']['temperature']:g}_a{cfg['distill']['alpha']:g}"
+    if a.distill and len(a.distill) > 1 and not a.name: name += f"_t{len(a.distill)}"
     if norm != "none" and not a.name: name += f"_norm-{norm}"
     run = Path("runs") / name; run.mkdir(parents=True, exist_ok=True)
 
@@ -72,11 +78,14 @@ def main():
     model = build_model(a.model, vocab.size, cfg).to(dev)
     teacher, loss_fn = None, None
     if a.distill:
-        tdir = Path(a.distill).parent
-        tvocab = CharVocab.load(tdir / "vocab.json")
-        assert tvocab.char2id == vocab.char2id, "Öğretmen ve öğrenci aynı bölme/sözlüğü kullanmalı"
-        teacher = build_model("teacher", vocab.size, cfg).to(dev)
-        teacher.load_state_dict(torch.load(a.distill, map_location=dev))
+        teachers = []
+        for ckpt in a.distill:
+            tvocab = CharVocab.load(Path(ckpt).parent / "vocab.json")
+            assert tvocab.char2id == vocab.char2id, f"Öğretmen ve öğrenci aynı bölme/sözlüğü kullanmalı: {ckpt}"
+            t = build_model("teacher", vocab.size, cfg).to(dev)
+            t.load_state_dict(torch.load(ckpt, map_location=dev))
+            teachers.append(t)
+        teacher = teachers[0] if len(teachers) == 1 else EnsembleTeacher(teachers, cfg["distill"]["temperature"])
         teacher.eval()
         for p in teacher.parameters():
             p.requires_grad_(False)

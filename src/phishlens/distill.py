@@ -6,11 +6,17 @@ Testler: tests/test_distill.py
   - α = 0 iken sonuç tam olarak düz çapraz entropiye eşit olmalı.
   - Öğrenci logitleri öğretmeninkilerle aynıysa KL terimi 0 olmalı.
   - Kayıp negatif olmamalı ve öğrenci logitlerine göre türevlenebilir olmalı.
+
+Çok öğretmenli damıtma: yumuşak hedef, öğretmenlerin T sıcaklığındaki olasılıklarının ortalamasıdır
+(EnsembleTeacher). Kayıp formülü değişmez; yalnızca softmax(z_t / T) yerine bu ortalama geçer.
 """
 from __future__ import annotations
 
+import math
+
 import torch
 import torch.nn.functional as F
+from torch import nn
 
 
 def distillation_loss(student_logits: torch.Tensor, teacher_logits: torch.Tensor,
@@ -35,3 +41,27 @@ def make_distill_loss(temperature: float, alpha: float):
     def _loss(s, t, y):
         return distillation_loss(s, t, y, temperature, alpha)
     return _loss
+
+
+class EnsembleTeacher(nn.Module):
+    """Birden fazla öğretmeni tek öğretmen gibi gösterir; train_model'e olduğu gibi verilir.
+
+    Çıktı z öyle seçilir ki softmax(z / T) = (1/N) Σ softmax(z_i / T) olsun, yani z = T · log(ortalama olasılık).
+    Böylece distillation_loss aynen kullanılır. `temperature`, kayıptaki T ile aynı olmalı.
+    Hesap log uzayında yapılır: çok emin öğretmenlerde olasılık 0'a yuvarlanıp log(0) oluşmaz.
+    """
+
+    def __init__(self, teachers, temperature: float):
+        super().__init__()
+        teachers = list(teachers)
+        if not teachers:
+            raise ValueError("En az bir öğretmen gerekli")
+        if temperature <= 0:
+            raise ValueError("temperature pozitif olmalı")
+        self.teachers = nn.ModuleList(teachers)
+        self.temperature = float(temperature)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        T = self.temperature
+        logp = torch.stack([F.log_softmax(t(x) / T, dim=1) for t in self.teachers])   # [N, batch, 2]
+        return T * (torch.logsumexp(logp, dim=0) - math.log(len(self.teachers)))
