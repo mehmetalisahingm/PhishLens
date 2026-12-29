@@ -2,7 +2,7 @@
 
 > O-08 taslağı. Toplam 10 dakika; Utku'nun kısmı ~5 dakika, slayt başına ~1 dakika.
 > Her slaytta: **ekranda ne var**, **ne söylenecek** (konuşma metni) ve **olası sorular**.
-> Sayılar doğrulama kümesinden; test sonuçları test değerlendirmesinden (O-04) sonra `[TEST]` yerlerine girecek.
+> Sayılar doğrulama kümesinden; test sonuçları (O-04, 18 Aralık) ilgili yerlere girdi.
 > Mehmet'in 1–5. slaytları: problem, veri, sızıntısız bölme, baseline, öğretmen.
 
 ---
@@ -108,7 +108,7 @@
 |---|---|---|
 | Öğretmen makro-F1 (3 tohum) | 0,9976 | **0,254** |
 | Meşru URL'lerin kimlik avı sayılma oranı (FPR) | ~0 | **~%100** |
-| Öğrenciler | 0,9975 | `[TEST: O-04]` |
+| Öğrenciler (damıtmasız / damıtılmış) | 0,9975 | **0,255 / 0,255** |
 
 - Alt yazı: **Hipotezi sonuçtan önce yazdık; test doğruladı.**
 - Küçük not: zamana göre bölme yok; tek öğretmen tohumu; sabit eşik
@@ -141,7 +141,7 @@
 ## Slayt 10: Sonuç
 
 **Ekranda**
-1. Sızıntısız bölmede karakter CNN'leri ~0,9975 makro-F1 `[TEST]`
+1. Sızıntısız bölmede karakter CNN'leri doğrulamada ~0,9975, **testte ~0,9992–0,9993** makro-F1
 2. 12 bin parametreli öğrenci ≈ öğretmen; 9,5× küçük, ~5× hızlı
 3. Damıtma bu veri setinde fark yaratmadı (tavan etkisi)
 4. XAI: modeller URL biçimine dayanıyor; bütün hatalar bu kısa yoldan
