@@ -23,7 +23,7 @@ from sklearn.metrics import precision_recall_curve  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from phishlens.data import normalize_series  # noqa: E402
 from phishlens.metrics import classification_report_dict  # noqa: E402
-from phishlens.models import build_model  # noqa: E402
+from phishlens.models import build_model, model_kind  # noqa: E402
 from phishlens.train import URLDataset, make_loader, predict_proba  # noqa: E402
 from phishlens.utils import get_device, resolve_split_file  # noqa: E402
 from phishlens.vocab import CharVocab  # noqa: E402
@@ -59,7 +59,7 @@ def predict_run(run: Path, split: str, split_file, dev):
     ev = df[df.split == split] if "split" in df else df
     ev = ev.assign(url=normalize_series(ev.url, cfg["data"].get("normalize", "none")))
     vocab = CharVocab.load(run / "vocab.json")
-    model = build_model("teacher" if res["model"] == "teacher" else "student", vocab.size, cfg).to(dev)
+    model = build_model(model_kind(res["model"]), vocab.size, cfg).to(dev)
     model.load_state_dict(torch.load(run / "best.pt", map_location=dev))
     loader = make_loader(URLDataset(vocab.encode_batch(ev.url), ev.label.tolist()), 512, False)
     return res["name"], *predict_proba(model, loader, dev)
