@@ -18,7 +18,7 @@ ortalama ± standart sapma (ddof = 1). Etiket: 1 = kimlik avı, 0 = meşru.
 | Öğrenci CNN, damıtmasız | 12.034 | 0.99748 ± 0.00009 | 0.99431 ± 0.00014 | 0.00008 ± 0.00008 | 0.99844 ± 0.00006 |
 | Öğrenci CNN, damıtılmış (T = 1, α = 0.5) | 12.034 | 0.99748 ± 0.00006 | 0.99428 ± 0.00020 | 0.00007 ± 0.00006 | 0.99858 ± 0.00001 |
 
-Öğretmen makro-F1'i tohum başına 0.99761 / 0.99758 / 0.99752 (42 / 123 / 2026; M-08); FN 82 / 81 / 85.
+Öğretmen makro-F1'i tohum başına 0.99761 / 0.99758 / 0.99752 (42 / 123 / 2026); FN 82 / 81 / 85.
 Damıtmada yalnızca tohum 42 öğretmeni kullanıldı. Öğretmen ile öğrenciler arasındaki makro-F1 farkı
 ~0.0001'dir; damıtılmış öğrencinin PR-AUC'si (0.99858) öğretmeninkinden (0.99849) bile biraz yüksektir.
 
@@ -39,7 +39,9 @@ kimlik avı URL'sini kaçırıyor ve 0–6 meşru URL'ye yanlış alarm veriyor.
 tohumlar arası oynamayla aynı büyüklükte. Doğrulamadan farklı olarak CNN'lerin TF-IDF + LR'ye üstünlüğü
 ~0.0006 (doğrulamada ~0.001); fark tek bir veri setinde bu büyüklükte olduğundan CNN'in kesin üstünlüğü olarak
 okunmamalı. Kaçırılan kimlik avı sayısı (24–26) üç model türünde ve tüm tohumlarda neredeyse aynı; bu, kalan hataların
-mimariden çok URL'lerin kendisinden kaynaklandığına işaret ediyor olabilir, ama bu bir hipotezdir (hata analizi: M-14).
+mimariden çok URL'lerin kendisinden kaynaklandığına işaret ediyor olabilir, ama bu bir hipotezdir.
+
+![Şekil 3. Öğretmenin (tohum 42) doğrulama kümesindeki karışıklık matrisi.](../../results/figures/val_teacher_s42_confusion.png)
 
 **Yorum.** Bütün öğrenilen modeller doğrulama makro-F1'inde 0.996–0.998 aralığında; aralarındaki
 farklar tohumlar arası oynamayla (~0.0001) aynı büyüklükte. Karakter tabanlı CNN'ler TF-IDF + LR'yi
@@ -164,6 +166,8 @@ Meşru kararlarda en güçlü kanıt `www.` ön ekidir; kimlik avı kararlarınd
 karakterleri (özellikle `/`) öne çıkar. Alan adının kendisi, Grad-CAM'de filtreleri aktive etse de
 IG'ye göre karara az katkı verir.
 
+![Şekil 4. Bir meşru ve bir kimlik avı URL'sinde karakter katkıları (kırmızı: kimlik avı yönünde, mavi: meşru yönünde; Grad-CAM yalnızca kırmızı). Alan adları maskelidir.](../../results/figures/xai_cases_report.png)
+
 **Kısa yol testi** (URL metni değiştirilip tahminin değişme oranı; `results/tables/xai_shortcut_val.csv`):
 
 | Değişiklik | n | Öğretmen | Öğrenci |
@@ -187,16 +191,16 @@ IG'ye göre karara az katkı verir.
    Damıtma, öğrencinin açıklamalarını öğretmeninkilere benzetmemiştir.
 5. Sonuç olarak yüksek skorlar büyük ölçüde veri setinin toplama biçimini yansıtır; model gerçek
    dünyada `http`'li ya da yollu meşru URL'leri büyük olasılıkla kimlik avı sayacaktır. Bu, Bölüm
-   5'teki sınırlılıklara (O-06) ve E6'nın gerekçesine bağlanır.
+   5'teki sınırlılıklara ve E6'nın gerekçesine bağlanır.
 
 ## 4.6 E6: Veri setleri arası genelleme
 
 **Kurulum.** PhiUSIIL'de eğitilmiş modeller, hiç eğitim yapılmadan PhreshPhish'in resmî test bölmesinde
-değerlendirildi (M-11). PhiUSIIL'in eğitim/doğrulama alan adlarıyla çakışan satırlar çıkarıldıktan sonra
+değerlendirildi. PhiUSIIL'in eğitim/doğrulama alan adlarıyla çakışan satırlar çıkarıldıktan sonra
 122.761 URL kaldı (76.330 meşru, 46.431 kimlik avı; `results/tables/cross_dataset_manifest.json`). Bu küme
 üzerinde eğitim, eşik ayarı ya da model seçimi yapılmadı; eşik 0.5.
 
-**Hipotez (önceden yazıldı).** Bölüm 4.5'in ilk sürümü (7 Aralık 16:36) ve O-06 taslağı (17:34),
+**Hipotez (önceden yazıldı).** Bölüm 4.5'in ilk sürümü (7 Aralık 16:36) ve sınırlılıklar bölümünün taslağı (17:34),
 PhreshPhish sonuçlarından (21:28) önce commit'lendi. O sürümde sayısal bir tahmin yoktu; hipotez şuydu:
 "biçim kısa yoluna dayanan modellerin performansı belirgin biçimde düşecektir". E6 bu hipotezi doğruladı.
 
@@ -220,7 +224,7 @@ model yolu gördüğü her URL'ye kimlik avı diyor. Normalizasyonsuz TF-IDF + L
 **Ek analiz: girdiyi normalize etmek** (test sonucunu gördükten sonra yapıldı; ana sonuç değildir)
 
 PhreshPhish sonucunu gördükten sonra, kısa yolu ortadan kaldırmak için URL'yi eğitimden önce normalize eden
-modeller de denendi (`data.normalize_url`, PR 80–81). Bu modeller PhreshPhish'e bakılarak tasarlandığından
+modeller de denendi (`data.normalize_url`). Bu modeller PhreshPhish'e bakılarak tasarlandığından
 PhreshPhish burada artık bağımsız bir test kümesi değil, doğrulama işlevi görüyor; sonuçlar bu ihtiyatla
 okunmalıdır.
 
@@ -242,11 +246,11 @@ Yorum:
    projedeki katkısı doğrulukta değil; küçük öğrencinin verimliliğinde (Bölüm 4.4) ve açıklanabilirlik
    analizinin kısa yolu ortaya çıkarmasında (Bölüm 4.5).
 
-**Protokol notu.** PhreshPhish, PhiUSIIL test kümesinden (O-04) önce açıldı ve öğretmenler bu
+**Protokol notu.** PhreshPhish, PhiUSIIL test kümesinden önce açıldı ve öğretmenler bu
 kümede erken değerlendirildi. Bu nedenle: (i) teste giren 11 koşu (`docs/final_runs.txt`) PhreshPhish
 sonucundan sonra değiştirilmedi; E6'nın ana sonucu bu listenin ilk 9 koşusudur. (ii) Normalizasyon
 modelleri yukarıda yalnızca ek analiz olarak raporlandı. (iii) Öğrencilerin E6 sonuçları PhiUSIIL testiyle
-birlikte, test gününde (O-04) alındı. (iv) PhiUSIIL test kümesine O-04'e kadar dokunulmadı.
+birlikte, test gününde (18 Aralık) alındı. (iv) PhiUSIIL test kümesine o güne kadar dokunulmadı.
 
 ## 4.7 E7: Karma eğitim (ek analiz)
 
@@ -294,7 +298,7 @@ Yorum:
    PhreshPhish testi bu karara da etki etti. Bölme şu komutla üretilir (çıktı gitignore'dadır):
    `python scripts/prepare_mixed_split.py --max-extra 300000 --output data/processed/split_mixed300k.parquet
    --audit results/tables/mixed300k_split_manifest.json` (süzmeden sonra 166.278 ek satır kalır).
-5. **Çok öğretmenli damıtma** (`mixed300k`, T = 1, α = 0.5, yalnızca doğrulama). Öğrenci, farklı yapıda üç
+5. **Çok öğretmenli damıtma** (`mixed300k`, T = 1, α = 0.5). Öğrenci, farklı yapıda üç
    öğretmenin (CNN, çift yönlü GRU, 2 katmanlı Transformer; hepsi tohum 42, 102–117 bin parametre) olasılık
    ortalamasından öğrendi. Öğretmenlerin val makro-F1'i 0.9682, 0.9659 ve 0.9498; ortalamalarınınki 0.9709.
    Öğrenciler 13.490 parametreli; 3 tohum:
@@ -309,11 +313,28 @@ Yorum:
    kaçırılan kimlik avlarının azalmasından geliyor. Üç öğretmenin tek öğretmenden iyi olduğu söylenemez: ortalama fark
    0.0008 ve tohum 2026'da tek öğretmenli önde. PhiUSIIL'de damıtma makro-F1'i değiştirmemişti (§4.2); burada küçük
    bir kazanç görülmesi, verinin daha zor olmasıyla açıklanabilir, ama bu bir hipotezdir. Aynı doğrulama kümesi erken
-   durdurmada da kullanıldığından skorlar biraz iyimser olabilir. Bu deney için eğitilen GRU, Transformer
-   ve öğrenciler hiçbir test kümesinde değerlendirilmedi; CNN öğretmen 4. maddedeki modeldir
-   (`multi_teacher_mixed300k_val.csv`).
+   durdurmada da kullanıldığından skorlar biraz iyimser olabilir (`multi_teacher_mixed300k_val.csv`).
+
+   Aynı modeller PhreshPhish testinde de ölçüldü (122.761 URL, eşik 0.5; `test_cross_multi_teacher.csv`):
+
+   | Model | Makro-F1 | PR-AUC | FPR | FNR | Damıtmasıza göre makro-F1 farkı (42 / 123 / 2026) |
+   |---|---|---|---|---|---|
+   | Öğrenci, damıtmasız | 0.9032 ± 0.0039 | 0.9545 ± 0.0019 | 0.084 ± 0.012 | 0.103 ± 0.010 | – |
+   | Öğrenci, tek öğretmenli (CNN) | 0.9069 ± 0.0021 | 0.9584 ± 0.0018 | 0.083 ± 0.007 | 0.096 ± 0.006 | −0.0008 / +0.0019 / +0.0098 |
+   | Öğrenci, üç öğretmenli | 0.9081 ± 0.0036 | 0.9585 ± 0.0018 | 0.083 ± 0.011 | 0.095 ± 0.008 | +0.0027 / +0.0059 / +0.0059 |
+   | Öğretmen CNN (tohum 42) | 0.9081 | 0.9589 | 0.075 | 0.106 | – |
+   | Öğretmen GRU (tohum 42) | **0.9252** | 0.9714 | 0.065 | 0.080 | – |
+   | Öğretmen Transformer (tohum 42) | 0.8885 | 0.9386 | 0.079 | 0.146 | – |
+
+   Tablo doğrulamayla aynı yönde: üç öğretmenli öğrenci damıtmasızı üç tohumda da geçti (ortalama +0.005) ve CNN
+   öğretmenin makro-F1'ine onun yaklaşık dokuzda biri büyüklüğünde bir modelle ulaştı. Tek öğretmenliye karşı net bir
+   üstünlük yok: tohum 42 ve 123'te önde, 2026'da geride (ortalama fark 0.001). En yüksek sonucu GRU öğretmen verdi;
+   doğrulamada CNN'in biraz gerisindeydi ve tek tohumla eğitildi, bu yüzden üstünlüğü farklı tohumlarla
+   doğrulanmalıdır. CNN öğretmen 4. maddedeki modeldir; damıtmasız öğrenciler ise başka bir bilgisayarda yeniden
+   eğitildiğinden 4. madde ve Bölüm 4.8'deki değerlerden biraz farklıdır (ör. tohum 42: 0.9030 ve 0.9052).
+   PhreshPhish testi daha önce açıldığı için bu sonuçlar da ek analizdir.
 6. Sınırlılıklar: öğretmenler tek tohum, 100 binlik karma veride damıtılmış öğrenci de tek tohum; PhreshPhish
-   test E6'da açılmıştı; yanlış alarm hâlâ %7,5–13, tek başına kullanıma yeterli değil.
+   test E6'da açılmıştı; yanlış alarm hâlâ %6,5–13, tek başına kullanıma yeterli değil.
 
 ## 4.8 E7 ve E8: gerçekçi işletme noktası ve gerçek-site denemesi (ek analiz)
 

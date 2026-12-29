@@ -68,8 +68,8 @@ Alan adı bölmesi görülmemiş sitelere genellemeyi ölçer, görülmemiş zam
 ### 5.6 Deney tasarımı
 
 - Ana deneylerde bütün öğrenciler tek bir öğretmenden (tohum 42) damıtıldı; çok öğretmenli damıtma yalnızca
-  ek analizde denendi (Bölüm 4.7); öğretmen tohumunun damıtmaya etkisi
-  incelenmedi.
+  ek analizde denendi (Bölüm 4.7). Öğretmen tohumunun damıtmaya etkisi incelenmedi; ek analizdeki GRU ve
+  Transformer öğretmenler de tek tohumludur.
 - α yalnızca {0, 0.5} için denendi; α'nın tam bir taraması yapılmadı.
 - Karar eşiği 0.5'te sabit tutuldu; eşik ayarı (ör. FPR hedefine göre) yapılmadı (ana sonuçlarda; E7/E8 ek
   analizinde eşik doğrulamada seçildi).
@@ -94,7 +94,7 @@ prototipidir; Bölüm 5.2'deki kısa yol nedeniyle tek başına bir güvenlik ka
 
 ### 5.9 Gerçek sitelerde yanlış alarm
 
-PhreshPhish'e göre karma eğitimde yanlış alarm %7,5–13 aralığında kalıyor (Bölüm 4.7). Demoda elle denenen
+PhreshPhish'e göre karma eğitimde yanlış alarm %6,5–13 aralığında kalıyor (Bölüm 4.7). Demoda elle denenen
 meşru sitelerin bir kısmında (küçük/bilinmeyen alan adı, marka kelimesi içeren alan adı, uygulama paneli URL'si)
 model yüksek kimlik avı olasılığı verdi (Bölüm 4.8). Eğitim verisini genişleten üç deneme (FineWeb yollu URL'ler,
 Tranco kök URL'leri, daha büyük model) bunu tam gidermedi. PhreshPhish tabanlı sayılar da iyimser olabilir:
@@ -118,8 +118,13 @@ geliyor (Bölüm 4.8); bunu kırmayı deneyen eğitim PhreshPhish başarımını
 - İkinci veri setinde (PhreshPhish, E6) öğretmenlerin makro-F1'i 0.9976'dan 0.254'e düştü; meşru URL'lerin
   neredeyse tamamı kimlik avı sayıldı. Kısa yol gerçek genellemeyi bozuyor. Girdi alan adına indirgenince
   genelleme artıyor (0.756), ama basit bir TF-IDF + LR de aynı düzeye ulaşıyor (ek analiz). Öğrenciler de PhreshPhish'te öğretmenler gibi çöktü (makro-F1 0.255).
+- Eğitime PhreshPhish'in eğitim bölmesi eklenince (karma eğitim, ek analiz) PhreshPhish makro-F1'i yaklaşık 0.90'a
+  çıktı: çöküşün ana nedeni modelin kapasitesi değil, eğitim verisinin dağılımıydı. Bu daha zor veride üç farklı
+  öğretmenden (CNN, GRU, Transformer) damıtılan öğrenci damıtmasız olanı üç tohumda da geçti (0.9081 ve 0.9032);
+  tek öğretmenli damıtmaya (0.9069) göre net bir üstünlüğü yok.
 - **Gelecek çalışma:** biçim dengelenmiş bir veri seti (meşru URL'lerde yol ve `http` örnekleri), zamana
-  göre bölme, damıtmanın daha zor bir veri setinde ya da daha büyük bir öğretmen–öğrenci açığında denenmesi.
+  göre bölme, ek analizde en yüksek sonucu veren GRU'nun (0.9252, tek tohum) farklı tohumlarla ve öğretmen olarak
+  tek başına denenmesi, damıtmanın daha büyük bir öğretmen–öğrenci açığında sınanması.
 
 ## 7. Yapay zekâ kullanım beyanı
 

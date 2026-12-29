@@ -39,14 +39,16 @@ test kümesinde eğitimde görülmüş bir site bulunmaz. Rastgele bölme yalnı
 | Doğrulama | 35.100 | 0.424 | 27.362 |
 | Test | 36.440 | 0.445 | 22.325 |
 
-Test kümesi proje boyunca bir kez, 18 Aralık'ta (O-04), ayarlar dondurulduktan sonra açıldı. Model, eşik ve
+Test kümesi proje boyunca bir kez, 18 Aralık'ta, ayarlar dondurulduktan sonra açıldı. Model, eşik ve
 sıcaklık seçimi yalnızca doğrulamada yapıldı.
 
-**PhreshPhish** (Hugging Face) ikinci, bağımsız dış kümedir (E6). PhiUSIIL eğitim ve doğrulama alan adlarıyla
+**PhreshPhish** (Dalton vd., 2025; Hugging Face) ikinci, bağımsız dış kümedir (E6). PhiUSIIL eğitim ve doğrulama alan adlarıyla
 çakışan 45.295 satır çıkarıldıktan sonra 122.761 URL kaldı (76.330 meşru, 46.431 kimlik avı; 60.197 alan adı;
 `cross_dataset_manifest.json`). Bu küme üzerinde eğitim, eşik ayarı ya da model seçimi yapılmadı; ek analizlerde
 (E7, E8) eğitim kısmı kullanıldı ve bu açıkça belirtildi. PhreshPhish, PhiUSIIL testinden önce açıldı;
 normalizasyonlu modeller ona bakılarak tasarlandı (Bölüm 5.4).
+
+![Şekil 1. PhiUSIIL'de URL uzunluğu dağılımı (kırmızı: kimlik avı, yeşil: meşru).](../../results/figures/url_length_distribution.png)
 
 **Biçim kısa yolu.** PhiUSIIL'de meşru URL'lerin hiçbirinde yol (path) yok; PhreshPhish'te meşru URL'lerin yaklaşık
 %90'ında var (`format_stats.csv`). Bu fark Bölüm 4.5–4.6'da modelin davranışını açıklıyor.
@@ -72,8 +74,12 @@ sınıfı.
 makro-F1'ine göre erken durdurma (sabır 5), üç tohum: 42, 123, 2026. Sonuçlar tohumlar arası ortalama ± standart
 sapma (ddof = 1) olarak verilir.
 
+![Şekil 2. Öğretmenin eğitim kaybı ve doğrulama makro-F1'i (üç tohum).](../../results/figures/teacher_training_curves.png)
+
 **Damıtma.** Öğrenci kaybı L = (1 − α)·CE(y, z_s) + α·T²·KL(softmax(z_t/T) ‖ softmax(z_s/T)); öğretmen donuktur.
 T ∈ {1, 2, 4} ve α ∈ {0, 0.5} doğrulamada denendi; T = 1, α = 0.5 seçildi. Damıtmada tohum 42 öğretmeni kullanıldı.
+Ek analizde öğrenci üç farklı öğretmenin (CNN; çift yönlü GRU, Cho vd., 2014; Transformer, Vaswani
+vd., 2017) yumuşatılmış olasılıklarının ortalamasından da eğitildi; kayıp aynıdır (Bölüm 4.7).
 
 **Metrikler.** Ana metrik makro-F1; ayrıca kimlik avı precision / recall / F1, FPR, PR-AUC, ROC-AUC ve karışıklık
 matrisi. Eşik 0.5; E7'de eşik doğrulamada seçildi.
@@ -92,16 +98,19 @@ düzeyinde atıf; açıklamalar URL biçiminin (şema, yol) kararı nasıl belir
 | E5 | Verimlilik: parametre, boyut, CPU ms/URL | 4.4 |
 | XAI | Integrated Gradients, Grad-CAM, kısa yol testleri | 4.5 |
 | E6 | Veri setleri arası genelleme (PhreshPhish) | 4.6 |
-| E7 | Karma eğitim, eşik seçimi, daha fazla veri (ek analiz) | 4.7 |
+| E7 | Karma eğitim, eşik seçimi, daha fazla veri, çok öğretmenli damıtma (ek analiz) | 4.7 |
 | E8 | Gerçekçi işletme noktası ve gerçek-site denemesi (ek analiz) | 4.8 |
 
 **Demo.** `demo/` altında tarayıcıda çalışan, sunucuya URL göndermeyen bir arayüz: öğrenci ve öğretmen ağırlıkları
-JavaScript'e aktarıldı, karakter bazında açıklama gösterilir. Popüler site uyarısı model çıktısını değiştirmez.
+JavaScript'e aktarıldı, karakter bazında açıklama gösterilir. Popüler siteler için modelden
+önce çalışan, kapatılabilen bir beyaz liste vardır; modelin ham olasılığı ayrıca gösterilir (Bölüm 4.8).
 
 ## Kaynaklar (bu bölüm için)
 - Prasad, A., Chandra, S. (2024). PhiUSIIL: A diverse security profile empowered phishing URL detection framework. Computers & Security.
 - Le, H., Pham, Q., Sahoo, D., Hoi, S. C. H. (2018). URLNet: Learning a URL Representation with Deep Learning for Malicious URL Detection. arXiv:1802.03162.
 - Hinton, G., Vinyals, O., Dean, J. (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531.
+- Cho, K. vd. (2014). Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. EMNLP.
+- Vaswani, A. vd. (2017). Attention Is All You Need. NeurIPS.
 - Sundararajan, M., Taly, A., Yan, Q. (2017). Axiomatic Attribution for Deep Networks. ICML.
 - Selvaraju, R. R. vd. (2017). Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization. ICCV.
-- PhreshPhish veri seti (Hugging Face); sürüm bilgisi `results/tables/cross_dataset_manifest.json`.
+- Dalton, T. vd. (2025). PhreshPhish: A Real-World, High-Quality, Large-Scale Phishing Website Dataset and Benchmark. arXiv:2507.10854. (Veri: Hugging Face; sürüm bilgisi `results/tables/cross_dataset_manifest.json`.)
